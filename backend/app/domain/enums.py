@@ -8,6 +8,7 @@ class RecruitmentType(StrEnum):
     SOE_STATE_GRID = "SOE_STATE_GRID"
     SOE_CENTRAL = "SOE_CENTRAL"
     SOE_LOCAL = "SOE_LOCAL"
+    SOE_DIRECTORY = "SOE_DIRECTORY"
 
 
 class RecruitmentStatus(StrEnum):

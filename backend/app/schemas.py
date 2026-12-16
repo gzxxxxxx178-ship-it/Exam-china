@@ -66,6 +66,7 @@ class PositionOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    from_directory: bool
     batch_id: int
     year: int | None
     is_favorite: bool
@@ -187,6 +188,7 @@ class SourceCoverageOut(BaseModel):
     city_code: str | None
     enabled: bool
     position_count: int
+    provinces: list[str]
     interval_minutes: int | None
     automatic: bool
     access_note: str | None

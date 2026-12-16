@@ -42,7 +42,7 @@ def _row(job: Position, now: datetime) -> tuple:
         job.headcount, job.education, job.degree, job.majors_raw, job.political_status,
         job.work_experience, job.service_project_experience, job.other_requirements,
         LABELS[status], _local(b.application_start_at), _local(b.application_end_at),
-        job.contact_phone, job.department_website, b.title, b.source_url,
+        job.contact_phone, job.department_website, b.title, job.listing_url,
         "是" if job.is_favorite else "否",
     )
 

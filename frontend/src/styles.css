@@ -103,6 +103,12 @@ dd{white-space:pre-wrap}
 #notice{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#172d4b;color:white;padding:10px 20px;border-radius:10px}
 .error{padding:12px 18px;border-radius:10px;background:#fff0eb;color:#a33b1d;margin-bottom:16px}
 #system .panel+.panel,.calendar-wrap{margin-top:18px}
+#coverage{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:16px 0}
+#coverage details{background:var(--soft);border-radius:12px;padding:14px;color:var(--muted);font-size:14px}
+#coverage summary{cursor:pointer;color:var(--ink);font-weight:600}
+#coverage strong{display:block;margin:9px 0 3px;font-size:21px;color:var(--blue)}
+#coverage small{font-weight:400}
+#coverage p{margin-top:12px;line-height:1.8}
 .record{margin:15px 0 0;padding:15px 0 0;border-top:1px solid var(--line);font-size:14px;overflow-wrap:anywhere}
 .record p{margin:5px 0;color:var(--muted)}
 .record h3{margin:7px 0;font-size:15px}

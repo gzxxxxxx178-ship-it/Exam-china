@@ -8,7 +8,7 @@ from threading import Event
 from sqlalchemy import func, select
 
 from app.config import get_settings
-from app.crawlers.official_jobs import FEEDS
+from app.crawlers.registry import SCHEDULED
 from app.db.models import CrawlRun, SourceRegistry
 from app.db.session import SessionLocal
 from app.domain.enums import SourceHealth
@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 def collect_due(factory, settings, *, dry_run=False, stop=None):
     results = []
-    for key in FEEDS:
+    for key in SCHEDULED:
         if stop is not None and stop.is_set():
             break
         with factory() as session:
@@ -33,6 +33,7 @@ def collect_due(factory, settings, *, dry_run=False, stop=None):
             try:
                 results.append(asyncio.run(run_source(
                     session, settings, key, max_items=source.crawl_policy["max_items"], dry_run=dry_run,
+                    should_stop=stop.is_set if stop is not None else None,
                 )))
             except Exception as exc:
                 logger.warning("采集 %s 失败：%s", key, exc)

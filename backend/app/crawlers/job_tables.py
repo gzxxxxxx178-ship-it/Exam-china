@@ -59,6 +59,13 @@ def _rows(sheet, rows):
         if not any(values):
             continue
         labels = [c.replace(" ", "") for c in values]
+        if "职位代码" in labels and ("招录机关（单位）" in labels or "招录机关" in labels):
+            aliases = {
+                "招录机关（单位）": "单位名称", "招录机关": "单位名称", "招录职位": "职位名称",
+                "招录数量": "招录人数", "学历": "学历要求", "学位": "学位要求",
+                "专业": "专业要求", "工作经历要求": "基层工作年限要求", "机构层级": "单位层级",
+            }
+            labels = [aliases.get(label, label) for label in labels]
         if "单位名称" in labels and {"岗位名称", "职位名称", "招聘岗位"}.intersection(labels):
             columns = labels
             employer = department = ""
@@ -95,19 +102,21 @@ def _position(source, sheet, number, row, region, scope):
     code = value("职位代码", "岗位代码", "岗位序列号")
     if not employer or not title or not count or not count.isdecimal() or int(count) < 1:
         raise ValueError(f"{sheet} 第 {number} 行缺少单位、岗位或有效人数")
-    if source in ("beijing_exam", "shijiazhuang_soe") and not code:
+    if source in ("beijing_exam", "shijiazhuang_soe", "henan_exam_2026", "hubei_exam_2026") and not code:
         raise ValueError(f"{sheet} 第 {number} 行缺少岗位编号")
     department = value("用人部门", "部门/子公司（分公司）")
     key = code or identity(sheet, employer, row.get("考区", ""), title, department or "", row.get("序号", ""))
     extras = [scope] if scope else []
     for name in ("考区", "报考人员身份要求", "招聘范围", "性别要求", "职业资格证书等要求",
                  "是否要求相关职业资格", "最低服务年限要求", "其它条件", "其他条件", "其他招录条件及说明",
-                 "体能测评项目和标准", "体检标准", "薪酬范围（元/月）", "备注"):
+                 "体能测评项目和标准", "体检标准", "薪酬范围（元/月）", "其他要求", "招录对象",
+                 "是否接受双学位", "是否进行体能测评", "是否组织专业科目考试", "备注"):
         if row.get(name):
             extras.append(f"{name}：{row[name]}")
     phones = [row[k] for k in ("考生咨询电话", "联系信息", "咨询电话1", "咨询电话2") if row.get(k)]
     # 考区不等同于工作城市，只用官方明确的招录地域。
     work = value("基层工作经历最低年限", "基层工作年限要求", "专业工作年限", "工作经验要求")
+    majors = [f"{k}：{row[k]}" for k in ("研究生专业", "本科专业", "大专专业") if row.get(k)]
     if work and "应届毕业生" in work:
         extras.append(work)
         work = None
@@ -115,7 +124,7 @@ def _position(source, sheet, number, row, region, scope):
         source_position_id=key, position_code=code, employer_name=employer, title=title,
         department=department, headcount=int(count), description=value("职位简介", "岗位职责"),
         education=value("学历要求", "最低学历要求"), degree=value("学位要求"),
-        majors_raw=value("专业要求"), political_status=value("政治面貌"),
+        majors_raw=value("专业要求") or "\n".join(majors) or None, political_status=value("政治面貌"),
         work_experience=work,
         age_requirement=value("年龄要求", "最高年龄要求", "年龄"), household_requirement=value("户籍要求"),
         institution_nature=value("机构性质", "职位性质"), institution_level=value("职位层级", "单位层级"),

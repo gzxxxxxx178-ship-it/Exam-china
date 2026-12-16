@@ -4,7 +4,7 @@
 
 ## 启动
 
-在项目根目录运行。旧版升级后先同步依赖并执行 `init-db`，为已有岗位添加收藏字段，保留原有数据路径。前端由 FastAPI 直接提供，无需单独构建。
+在项目根目录运行。旧版升级后先同步依赖并执行 `init-db`，更新数据库结构和来源配置，保留已有岗位、收藏和采集进度。前端由 FastAPI 直接提供，无需单独构建。
 
 ```bash
 uv sync --locked
@@ -14,7 +14,7 @@ uv run uvicorn app.main:app --reload
 
 打开 <http://127.0.0.1:8000> 使用岗位查询页面；<http://127.0.0.1:8000/docs> 是接口文档。
 
-服务启动后默认自动采集下列官方栏目。首次使用或升级请先执行上面的 `init-db`，载入新增来源。查看「系统状态」可了解当前进度和来源覆盖。应用按单机单进程设计，没有账号鉴权，请只在本机运行。
+服务启动后默认采集下列官方来源和第三方公开目录。「系统状态」可展开查看省考、事业单位、国企及央企已收录的省级地区。应用按单机单进程设计，没有账号鉴权，请只在本机运行。
 
 ## 自动采集岗位
 
@@ -22,9 +22,19 @@ uv run uvicorn app.main:app --reload
 | --- | --- | --- | --- |
 | [北京市公务员招考](https://www.beijing.gov.cn/gongkai/rsxx/gwyzk/index.html) | `beijing_exam` | 24 小时 | 最新年度招考简章，含各类职位表 |
 | [湖南红星网](https://www.hxw.gov.cn/) | `hunan_exam` | 24 小时 | 首页考试录用公务员专题的招录职位表 |
+| [南阳市政府](https://www.nanyang.gov.cn/2026/01-06/1369249.html) | `henan_exam_2026` | 7 天 | 河南省 2026 年考录公告的全省职位表 |
+| [华容区政府](https://www.hbhr.gov.cn/hrqxxgk/xxgkml/gwyzk/202601/t20260113_745973.html) | `hubei_exam_2026` | 7 天 | 湖北省 2026 年省市县乡招考职位表 |
 | [北京市人社局](https://rsj.beijing.gov.cn/xxgk/gkzp/) | `beijing_institution` | 6 小时 | 最近 5 条符合条件的公开招聘公告中的标准 Excel 岗位表 |
 | [石家庄市国资委](https://gzw.sjz.gov.cn/) | `shijiazhuang_soe` | 12 小时 | 首页最多 3 条市属国企公开招聘公告，含多份岗位表 |
 | [中国诚通](https://www.cctgroup.com.cn/cctgroup/rlzy/rczp/index.html) | `chengtong_hq` | 12 小时 | 最多 2 条总部公开招聘公告中的岗位职责和任职资格 |
+
+| 第三方公开目录 | 命令行来源键 | 间隔 | 采集范围 |
+| --- | --- | --- | --- |
+| [粉笔省考](https://www.fenbi.com/page/positions-exams/1) | `directory_exam` | 3 小时 | 各地最新年度考试，跳过已有官方岗位的省份和年度组合 |
+| [粉笔事业单位](https://www.fenbi.com/page/positions-exams/4) | `directory_institution` | 3 小时 | 事业单位及学校、医院等相关招聘 |
+| [粉笔国企](https://www.fenbi.com/page/positions-exams/9) | `directory_soe` | 3 小时 | 企业招聘线索，归入「国企目录（待核实）」 |
+
+目录面向内地 31 个省级地区，每轮每类最多处理 31 个地区，每地读取一页职位，依次轮换批次、城市和页码。程序逐页保存进度，后续到期时继续。各目录请求间隔至少 3 秒，首轮可能需要十多分钟。聚合目录仅用于发现岗位，招聘资格、单位性质和报名时间请核对招聘单位原文。只需官方来源时，在配置中关闭三个 `directory_` 来源并重新执行 `init-db`。
 
 后台每分钟检查一次到期来源，按顺序采集。最近一次尝试的时间保存在数据库中，重启后仍按间隔执行。关闭服务后自动采集停止。若需关闭后台联网，在项目根目录 `.env` 中设置 `EXAM_FINDING_AUTO_COLLECT=false` 并重启。可在 [来源配置](config/sources.yaml) 修改 `enabled`、`interval_minutes` 和 `crawl_policy.max_items` 后重新执行 `init-db`。
 
@@ -35,7 +45,7 @@ uv run python -m app.cli collect-due
 uv run python -m app.cli run-source beijing_institution --max-items 2 --dry-run
 ```
 
-采集器检查 robots.txt，限制请求频率、域名和附件大小。遇到访问校验或拒绝访问会暂停相应来源。其他来源继续运行。成功解析的公告及其附件在原文目录保存为 JSON 快照。采集范围受栏目、公告格式和附件可用性限制，不保证全国或全部历史批次覆盖。可用「导入岗位」补充其他来源，详见[使用指南](docs/README.md#导入岗位)。
+采集器检查 robots.txt，限制请求频率、域名和响应大小。遇到访问校验或拒绝访问会暂停相应来源，粉笔三个目录共用暂停状态。其他站点继续运行。官方公告及其附件、第三方表格提取的职位字段以 JSON 快照保存到本机。采集范围受栏目、公告格式和附件可用性限制，可用「导入岗位」补充其他来源，详见[使用指南](docs/README.md#导入岗位)。
 
 ## 当前接口
 

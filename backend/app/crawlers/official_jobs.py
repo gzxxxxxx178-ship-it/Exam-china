@@ -30,6 +30,7 @@ class Feed:
     category: RecruitmentType
     region: str = ""
     attachment_host: str | None = None
+    single_notice: bool = False
 
 
 FEEDS = {
@@ -41,6 +42,16 @@ FEEDS = {
     "hunan_exam": Feed(
         "https://www.hxw.gov.cn/", r"湖南省20\d{2}年考试录用公务员(?:专题)?",
         "湖南省公务员局", RecruitmentType.CIVIL_SERVICE_PROVINCE, "湖南省", "img.hxw.gov.cn",
+    ),
+    "henan_exam_2026": Feed(
+        "https://www.nanyang.gov.cn/2026/01-06/1369249.html",
+        r"河南省2026年度统一考试录用公务员公告", "河南省公务员局",
+        RecruitmentType.CIVIL_SERVICE_PROVINCE, "河南省", "oss.nanyang.gov.cn", True,
+    ),
+    "hubei_exam_2026": Feed(
+        "https://www.hbhr.gov.cn/hrqxxgk/xxgkml/gwyzk/202601/t20260113_745973.html",
+        r"湖北省2026年度省市县乡考试录用公务员招考职位表", "湖北省人事考试网",
+        RecruitmentType.CIVIL_SERVICE_PROVINCE, "湖北省", single_notice=True,
     ),
     "beijing_institution": Feed(
         "https://rsj.beijing.gov.cn/xxgk/gkzp/",
@@ -68,7 +79,7 @@ class UnsupportedNotice(ValueError):
 def _window(text: str, published: datetime | None):
     text = re.sub(r"\s+", "", text)
     match = re.search(
-        r"(?:提交报考申请。报考者可于|(?:网上)?报名(?:截止)?时间[:：]?)"
+        r"(?:提交报考申请。报考者可于|资格初审报考者可于|(?:网上)?报名(?:截止)?时间[:：]?)"
         r"(即日起至)?" + DATE + r"(?:(?:至|—|-|到)+" + DATE + r")?", text
     )
     if not match or not match[2]:
@@ -113,11 +124,12 @@ def _links(page, base):
 
 class OfficialJobs:
     parser_version = "official-jobs-v1"
+    page_limit = 3 * 1024**2
 
-    def __init__(self, client: httpx.AsyncClient, key: str):
+    def __init__(self, client: httpx.AsyncClient, key: str, feed: Feed | None = None):
         self.client = client
         self.key = key
-        self.feed = FEEDS[key]
+        self.feed = feed or FEEDS[key]
         self.limit = 10 * 1024**2
         self.interval = 2.0
         self._last_request = 0.0
@@ -163,7 +175,7 @@ class OfficialJobs:
         return await self._request(url, limit)
 
     async def _page(self, url):
-        page = HTMLParser(await self._read(url, min(self.limit, 3 * 1024**2)))
+        page = HTMLParser(await self._read(url, min(self.limit, self.page_limit)))
         if page.css_first('input[type="password"], iframe[src*="captcha"]') or re.search(
             r"访问验证|请完成安全验证|访问过于频繁|请输入验证码", page.text(strip=True)[:300]
         ):
@@ -171,6 +183,8 @@ class OfficialJobs:
         return page
 
     async def discover(self, cursor=None):
+        if self.feed.single_notice:
+            return [DiscoveredItem(source_item_id=identity(self.feed.index), url=self.feed.index)]
         page = await self._page(self.feed.index)
         items = {}
         for _, title, url in _links(page, self.feed.index):
@@ -200,7 +214,7 @@ class OfficialJobs:
                     label = node.parent.text(strip=True)
                 if not urlsplit(href).path.lower().endswith((".xls", ".xlsx")) or href in files:
                     continue
-                if not re.search(r"岗位(?:信息|需求|计划|表|及要求)|招聘计划表|招考简章|招录职位表|招聘职位表", label):
+                if not re.search(r"岗位(?:信息|需求|计划|表|及要求)|招聘计划表|招考简章|招录职位表|招聘职位表|公务员.*职位表", label):
                     continue
                 if len(files) >= 6:
                     raise ValueError("公告中的职位表数量超过限制")

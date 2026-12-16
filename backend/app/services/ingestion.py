@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import re
 from collections.abc import Callable
+from copy import deepcopy
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -12,7 +13,8 @@ from sqlalchemy.orm import Session, selectinload
 from app.config import Settings
 from app.crawlers.base import DiscoveredItem, ParsedRecruitment, RawPayload, SourceAccessBlockedError
 from app.crawlers.registry import create_adapter
-from app.crawlers.official_jobs import OfficialJobs, UnsupportedNotice
+from app.crawlers.directory import DIRECTORIES, DirectoryJobs
+from app.crawlers.official_jobs import FEEDS, OfficialJobs, UnsupportedNotice
 from app.db.models import (
     CrawlRun,
     ExamEvent,
@@ -221,6 +223,7 @@ async def run_source(
     max_items: int = 20,
     dry_run: bool = False,
     item_filter: Callable[[DiscoveredItem], bool] | None = None,
+    should_stop: Callable[[], bool] | None = None,
 ) -> dict[str, int | str | bool]:
     source = session.scalar(select(SourceRegistry).where(SourceRegistry.key == source_key))
     if source is None:
@@ -252,6 +255,13 @@ async def run_source(
             limits=limits,
         ) as client:
             adapter = create_adapter(source.adapter_key, client)
+            if isinstance(adapter, DirectoryJobs):
+                adapter.state = deepcopy(source.crawl_state or {})
+                adapter.prefer_official(session.execute(
+                    select(SourceRegistry.key, RecruitmentBatch.year, RecruitmentBatch.title)
+                    .join(RecruitmentBatch, RecruitmentBatch.source_id == SourceRegistry.id)
+                    .where(SourceRegistry.key.in_(FEEDS.keys()), RecruitmentBatch.positions.any())
+                ))
             min_interval = float(source.crawl_policy.get("min_interval_seconds", 0))
             if isinstance(adapter, OfficialJobs):
                 adapter.interval = min_interval
@@ -264,10 +274,22 @@ async def run_source(
             if not items:
                 raise ValueError("未发现可采集的公告，请检查来源页面和采集范围")
             for index, item in enumerate(items):
+                if should_stop and should_stop():
+                    if not dry_run:
+                        run.status = CrawlStatus.SKIPPED
+                        run.error_message = "服务停止，已保存采集进度"
+                        run.fetched_count, run.parsed_count = fetched, parsed_count
+                        run.new_count, run.changed_count = new_count, changed_count
+                        run.finished_at = datetime.now(UTC)
+                        session.commit()
+                    break
                 try:
                     payload = await adapter.fetch(item)
                 except UnsupportedNotice as exc:
                     skipped.append(str(exc))
+                    if not dry_run and isinstance(adapter, DirectoryJobs):
+                        source.crawl_state = deepcopy(adapter.state)
+                        session.commit()
                     continue
                 fetched += 1
                 if len(payload.body) > settings.max_raw_document_bytes:
@@ -288,6 +310,9 @@ async def run_source(
                     if index < len(items) - 1 and min_interval > 0:
                         await asyncio.sleep(min_interval)
                     continue
+                if isinstance(adapter, DirectoryJobs):
+                    source.crawl_state = deepcopy(adapter.state)
+                    run.fetched_count, run.parsed_count = fetched, parsed_count
                 path, digest = _save_raw(settings, source.key, payload)
                 existing_raw = session.scalar(
                     select(RawDocument).where(
@@ -305,7 +330,9 @@ async def run_source(
                             RecruitmentBatch.source_batch_id == parsed.source_batch_id,
                         )
                     )
-                    if batch is not None and (not parsed.positions or batch.content_hash == digest):
+                    if batch is not None and (
+                        not parsed.positions or batch.content_hash == digest
+                    ):
                         status = effective_status(
                             batch.status, batch.application_start_at, batch.application_end_at,
                             datetime.now(UTC),
@@ -314,6 +341,8 @@ async def run_source(
                             batch.status = status
                             session.commit()
                             changed_count += 1
+                        elif isinstance(adapter, DirectoryJobs):
+                            session.commit()
                         if index < len(items) - 1 and min_interval > 0:
                             await asyncio.sleep(min_interval)
                         continue
@@ -339,6 +368,8 @@ async def run_source(
                 changed_count += int(changed)
                 if index < len(items) - 1 and min_interval > 0:
                     await asyncio.sleep(min_interval)
+        if run.status == CrawlStatus.SKIPPED:
+            return {"source": source_key, "interrupted": True, "positions": positions}
         if skipped and not parsed_count:
             raise ValueError("；".join(skipped)[:1500])
         if not dry_run:
@@ -383,6 +414,12 @@ async def run_source(
                 persisted_run.error_type = type(exc).__name__
                 persisted_run.error_message = str(exc)[:2000]
             if persisted_source:
+                if isinstance(exc, SourceAccessBlockedError) and source_key in DIRECTORIES:
+                    # A denial applies to the entire shared directory host.
+                    for sibling in session.scalars(select(SourceRegistry).where(
+                        SourceRegistry.key.in_(DIRECTORIES.keys())
+                    )):
+                        sibling.health_status = SourceHealth.PAUSED
                 persisted_source.health_status = (
                     SourceHealth.PAUSED
                     if isinstance(exc, SourceAccessBlockedError)

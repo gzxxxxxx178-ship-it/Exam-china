@@ -7,7 +7,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session, selectinload
 
 from app.config import get_settings
-from app.crawlers.official_jobs import FEEDS
+from app.crawlers.registry import SCHEDULED
 
 from app.db.models import (
     AdministrativeDivision,
@@ -143,7 +143,8 @@ def _position_data(item: Position, now: datetime) -> dict:
         "status": _batch_status(batch, now),
         "application_start_at": batch.application_start_at,
         "application_end_at": batch.application_end_at,
-        "source_url": batch.source_url,
+        "source_url": item.listing_url,
+        "from_directory": item.from_directory,
         "locations": item.locations,
     }
 
@@ -354,6 +355,15 @@ def source_coverage(
         select(RecruitmentBatch.source_id, func.count(Position.id))
         .join(Position).group_by(RecruitmentBatch.source_id)
     ).all())
+    regions = {}
+    for source_id, name in session.execute(
+        select(RecruitmentBatch.source_id, PositionLocation.province_name)
+        .select_from(RecruitmentBatch).join(Position).join(PositionLocation)
+        .where(PositionLocation.location_type == LocationType.WORK_LOCATION,
+               PositionLocation.province_name.is_not(None))
+        .distinct().order_by(PositionLocation.province_name)
+    ):
+        regions.setdefault(source_id, []).append(name)
     return [
         SourceCoverageOut(
             id=source.id,
@@ -365,8 +375,9 @@ def source_coverage(
             city_code=source.city_code,
             enabled=source.enabled,
             position_count=counts.get(source.id, 0),
-            interval_minutes=source.interval_minutes if source.key in FEEDS else None,
-            automatic=(get_settings().auto_collect and source.key in FEEDS and source.enabled
+            provinces=regions.get(source.id, []),
+            interval_minutes=source.interval_minutes if source.key in SCHEDULED else None,
+            automatic=(get_settings().auto_collect and source.key in SCHEDULED and source.enabled
                        and source.health_status != SourceHealth.PAUSED),
             access_note=source.crawl_policy.get("access_note"),
             last_success_at=source.last_success_at,

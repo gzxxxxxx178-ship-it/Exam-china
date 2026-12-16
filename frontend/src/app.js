@@ -65,7 +65,8 @@ async function details(id) {
   try {
     const j=await request('positions/'+id)
     const actions=el('div',null,'row')
-    actions.append(savedButton(j),link(j.user_provided?'查看导入来源 ↗':'查看官方公告 ↗',j.announcement_url || j.source_url))
+    const sourceLabel=j.from_directory?'查看粉笔职位页 ↗':j.user_provided?'查看导入来源 ↗':'查看官方公告 ↗'
+    actions.append(savedButton(j),link(sourceLabel,j.announcement_url || j.source_url))
     const content=[el('p',j.batch_title,'muted'),actions]
     for(const [heading,fields] of [
       ['岗位信息',{'招录单位':j.employer_name||j.organization_name,'用人司局':j.department,'职位代码':j.position_code,'招录人数':j.headcount,
@@ -90,7 +91,7 @@ function card(job) {
   const article=el('article',null,'panel job')
   const top=el('div',null,'bar')
   const heading=el('div',null,'row')
-  const badge=el('span',statuses[job.status], 'badge '+job.status)
+  const badge=el('span',(job.from_directory?'粉笔 · ':'')+statuses[job.status], 'badge '+job.status)
   heading.append(button(job.title,()=>details(job.id),'job-title'),badge)
   top.append(heading,savedButton(job))
   const agency=[job.employer_name || job.organization_name,job.department].filter(Boolean).join(' · ')
@@ -100,7 +101,7 @@ function card(job) {
   }
   meta.firstChild.prepend(icon('pin'))
   const bottom=el('div',null,'bar bottom')
-  const deadline=job.application_end_at?'报名截止 '+stamp(job.application_end_at):'截止时间未公布'
+  const deadline=job.application_end_at?'报名截止 '+stamp(job.application_end_at):job.from_directory?'报名时间请核实':'截止时间未公布'
   const more=button('岗位详情',()=>details(job.id),'plain')
   more.append(icon('right'))
   bottom.append(el('span',[job.year,categories[job.recruitment_type],job.position_code,deadline].filter(Boolean).join('  ·  ')),more)
@@ -161,15 +162,38 @@ function setStatus(value){
   $('other-status').value=buttonMatched?'':status
   $('other-status').classList.toggle('selected',!buttonMatched)
 }
+function renderCoverage(sources){
+  const summary=$('coverage')
+  const expanded=[...summary.children].map(d=>d.open)
+  const groups=[
+    ['省考',['CIVIL_SERVICE_PROVINCE']],
+    ['事业单位',['PUBLIC_INSTITUTION']],
+    ['国企及央企',['SOE_CENTRAL','SOE_LOCAL','SOE_DIRECTORY']]
+  ]
+  summary.replaceChildren(...groups.map(([name,types],index)=>{
+    const feeds=sources.filter(s=>s.interval_minutes && types.includes(s.category))
+    const provinces=[...new Set(feeds.flatMap(s=>s.provinces))].sort((a,b)=>a.localeCompare(b,'zh'))
+    const count=feeds.reduce((n,s)=>n+s.position_count,0)
+    const detail=el('details')
+    detail.open=!!expanded[index]
+    const title=el('summary',name)
+    title.append(el('strong',provinces.length+' 个地区'),el('small',count.toLocaleString()+' 个岗位'))
+    detail.append(title,el('p',provinces.join('、')||'暂无可识别地区'))
+    return detail
+  }))
+}
 async function system(){
   const [sources,runs]=await Promise.all([request('sources/coverage'),request('crawl-runs')])
   if(view!=='system')return
+  renderCoverage(sources)
   $('sources').replaceChildren(...sources.map(s=>{
     const box=el('div',null,'record'), head=el('div',null,'bar')
     const latest=runs.find(run=>run.source_id===s.id)
     const text=latest?.status==='RUNNING'?'采集中':({HEALTHY:'运行正常',UNKNOWN:'待验证',DEGRADED:'需要检查',PAUSED:'已暂停'})[s.health_status]
     head.append(el('strong',s.name),el('span',s.authority_level==='MANUAL'?'手工导入':s.enabled?text:'未启用','badge '+(s.enabled?s.health_status:'')))
     const stats=[s.position_count.toLocaleString()+' 个岗位']
+    if(s.authority_level==='DIRECTORY')stats.push('第三方目录 · 待核实')
+    if(s.provinces.length)stats.push(s.provinces.length+' 个地区')
     if(s.interval_minutes)stats.push(s.automatic?'每 '+s.interval_minutes/60+' 小时自动采集':'自动采集已关闭')
     if(s.last_success_at)stats.push('最近成功 '+stamp(s.last_success_at))
     box.append(head,el('p',s.access_note||s.key),el('small',stats.join(' · ')))
@@ -197,7 +221,7 @@ async function watchCollection(){
     const running=latest?.status==='RUNNING' && Date.now()-Date.parse(latest.started_at)<3600000
     $('collecting').hidden=!running
     if(running || !summary?.total)delay=6000
-    const version=latest?latest.id+'-'+latest.status:''
+    const version=latest?[latest.id,latest.status,latest.parsed_count].join('-'):''
     if(lastRun!==undefined && version!==lastRun && !$('refresh').disabled){
       if(view==='system' || !summary?.total || !running) await refresh()
     }

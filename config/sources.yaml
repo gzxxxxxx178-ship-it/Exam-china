@@ -128,3 +128,78 @@ sources:
       min_interval_seconds: 2
     interval_minutes: 720
     enabled: true
+
+  - key: henan_exam_2026
+    name: 南阳市政府 · 河南省考 2026
+    category: CIVIL_SERVICE_PROVINCE
+    base_url: https://www.nanyang.gov.cn/2026/01-06/1369249.html
+    authority_level: CITY
+    province_code: "410000"
+    city_code: null
+    adapter_key: henan_exam_2026
+    crawl_policy:
+      access_note: 河南省 2026 年统一考录公告的全省职位表，含省辖市以下及省直机关。
+      max_items: 1
+      min_interval_seconds: 3
+    interval_minutes: 10080
+    enabled: true
+
+  - key: hubei_exam_2026
+    name: 华容区政府 · 湖北省考 2026
+    category: CIVIL_SERVICE_PROVINCE
+    base_url: https://www.hbhr.gov.cn/hrqxxgk/xxgkml/gwyzk/202601/t20260113_745973.html
+    authority_level: DISTRICT
+    province_code: "420000"
+    city_code: null
+    adapter_key: hubei_exam_2026
+    crawl_policy:
+      access_note: 湖北省 2026 年省市县乡招考职位表。原文未公布报名窗口。
+      max_items: 1
+      min_interval_seconds: 3
+    interval_minutes: 10080
+    enabled: true
+
+  - key: directory_exam
+    name: 粉笔 · 省考职位目录
+    category: CIVIL_SERVICE_PROVINCE
+    base_url: https://www.fenbi.com/page/positions-exams/1
+    authority_level: DIRECTORY
+    province_code: null
+    city_code: null
+    adapter_key: directory_exam
+    crawl_policy:
+      access_note: 按省份轮换考试批次、地区和页码，避开已接入的官方批次。
+      max_items: 31
+      min_interval_seconds: 3
+    interval_minutes: 180
+    enabled: true
+
+  - key: directory_institution
+    name: 粉笔 · 事业单位职位目录
+    category: PUBLIC_INSTITUTION
+    base_url: https://www.fenbi.com/page/positions-exams/4
+    authority_level: DIRECTORY
+    province_code: null
+    city_code: null
+    adapter_key: directory_institution
+    crawl_policy:
+      access_note: 分省查找事业单位、学校、医院等招聘职位，不代表提供事业编制。
+      max_items: 31
+      min_interval_seconds: 3
+    interval_minutes: 180
+    enabled: true
+
+  - key: directory_soe
+    name: 粉笔 · 国企职位目录
+    category: SOE_DIRECTORY
+    base_url: https://www.fenbi.com/page/positions-exams/9
+    authority_level: DIRECTORY
+    province_code: null
+    city_code: null
+    adapter_key: directory_soe
+    crawl_policy:
+      access_note: 仅按第三方目录分类，企业性质和隶属关系请核对招聘单位原文。
+      max_items: 31
+      min_interval_seconds: 3
+    interval_minutes: 180
+    enabled: true

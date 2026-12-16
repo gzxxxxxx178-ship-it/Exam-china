@@ -1,7 +1,8 @@
 export const $ = id => document.getElementById(id)
 export const categories = {
   CIVIL_SERVICE_NATIONAL:'国家公务员考试', CIVIL_SERVICE_PROVINCE:'省考', PUBLIC_INSTITUTION:'事业单位',
-  SOE_STATE_GRID:'国家电网体系', SOE_CENTRAL:'其他央企', SOE_LOCAL:'地方国企'
+  SOE_STATE_GRID:'国家电网体系', SOE_CENTRAL:'其他央企', SOE_LOCAL:'地方国企',
+  SOE_DIRECTORY:'国企目录（待核实）'
 }
 export const statuses = {
   OPEN:'正在报名', UPCOMING:'即将报名', CLOSED:'报名截止', EXAM:'考试阶段',

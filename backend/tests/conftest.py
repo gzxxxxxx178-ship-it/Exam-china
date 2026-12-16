@@ -1,5 +1,6 @@
 from collections.abc import Iterator
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -50,3 +51,22 @@ def client(session_factory: sessionmaker[Session], monkeypatch) -> Iterator[Test
         yield test_client
     app.dependency_overrides.clear()
 
+
+@pytest.fixture
+def public_site(monkeypatch):
+    pages = {}
+    requests = []
+
+    def handler(request):
+        url = str(request.url)
+        requests.append(url)
+        if request.url.path == "/robots.txt" and url not in pages:
+            return httpx.Response(404)
+        body = pages[url]
+        if isinstance(body, int):
+            return httpx.Response(body)
+        return httpx.Response(200, content=body)
+
+    original = httpx.AsyncClient
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: original(transport=httpx.MockTransport(handler), **kw))
+    return pages, requests

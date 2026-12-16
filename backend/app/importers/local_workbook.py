@@ -49,8 +49,8 @@ class LocalBatch(BaseModel):
 
     @model_validator(mode="after")
     def validate_batch(self):
-        if self.category == RecruitmentType.CIVIL_SERVICE_NATIONAL:
-            raise ValueError("国考请使用官方 XLS 导入")
+        if self.category in (RecruitmentType.CIVIL_SERVICE_NATIONAL, RecruitmentType.SOE_DIRECTORY):
+            raise ValueError("该类别不支持手工岗位表")
         if self.url and (self.url.username or self.url.password):
             raise ValueError("来源链接不能包含登录信息")
         for field in ("start", "end"):

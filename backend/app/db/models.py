@@ -70,6 +70,7 @@ class SourceRegistry(Base, TimestampMixin):
     city_code: Mapped[str | None] = mapped_column(String(6), nullable=True)
     adapter_key: Mapped[str] = mapped_column(String(120), nullable=False)
     crawl_policy: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    crawl_state: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     interval_minutes: Mapped[int] = mapped_column(Integer, default=240, nullable=False)
     enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     last_success_at: Mapped[datetime | None] = mapped_column(
@@ -152,6 +153,7 @@ class Position(Base, TimestampMixin):
     __tablename__ = "position"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+
     is_favorite: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     batch_id: Mapped[int] = mapped_column(ForeignKey("recruitment_batch.id"), index=True)
     source_position_id: Mapped[str | None] = mapped_column(String(160))
@@ -186,6 +188,18 @@ class Position(Base, TimestampMixin):
     locations: Mapped[list[PositionLocation]] = relationship(
         back_populates="position", cascade="all, delete-orphan"
     )
+
+    @property
+    def from_directory(self) -> bool:
+        return self.batch.source_batch_id.startswith("fenbi-")
+
+    @property
+    def listing_url(self) -> str:
+        if self.from_directory and self.source_position_id:
+            number = self.source_position_id.removeprefix("fenbi-")
+            if number.isdecimal():
+                return f"https://www.fenbi.com/page/position-detail/{number}"
+        return self.batch.source_url
 
     __table_args__ = (
         UniqueConstraint(

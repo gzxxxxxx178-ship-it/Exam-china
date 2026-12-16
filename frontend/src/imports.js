@@ -50,7 +50,7 @@ export function openImport(onSaved) {
   year.value=today().slice(0,4)
   const category=controls.namedItem('category')
   for(const [key,name] of Object.entries(categories)){
-    if(key!=='CIVIL_SERVICE_NATIONAL')category.add(new Option(name,key))
+    if(!['CIVIL_SERVICE_NATIONAL','SOE_DIRECTORY'].includes(key))category.add(new Option(name,key))
   }
   category.value='PUBLIC_INSTITUTION'
 

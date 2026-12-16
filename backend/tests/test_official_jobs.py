@@ -44,6 +44,33 @@ def test_beijing_xls_code_and_line_breaks():
     assert not job.work_experience and "应届毕业生" in job.other_requirements
 
 
+@pytest.mark.parametrize("key, title, agency, subjects, values, expected", [
+    ("henan_exam_2026", "河南省2026年度统一考试录用公务员公告", "招录机关（单位）",
+     ["专业"], ["会计学"], "会计学"),
+    ("hubei_exam_2026", "湖北省2026年度省市县乡考试录用公务员招考职位表", "招录机关",
+     ["研究生专业", "本科专业"], ["数学", "统计学"], "研究生专业：数学\n本科专业：统计学"),
+])
+def test_provincial_notice(public_site, session, settings, key, title, agency, subjects, values, expected):
+    pages, requests = public_site
+    source = session.scalar(select(SourceRegistry).filter_by(key=key))
+    source.crawl_policy = {"min_interval_seconds": 0}
+    home = FEEDS[key].index
+    pages[home] = (
+        f'<meta name="ArticleTitle" content="{title}">'
+        '<a href="plan.xlsx">公务员招考职位表</a>'
+    )
+    pages[home.rsplit("/", 1)[0] + "/plan.xlsx"] = excel(
+        [agency, "招录职位", "职位代码", "招录数量", "学历", *subjects],
+        ["某局", "会计", "01020304050607089", 2, "本科", *values],
+    )
+    assert asyncio.run(run_source(session, settings, key))["positions"] == 1
+    assert requests.count(home) == 1
+    job = session.scalars(select(Position)).one()
+    assert job.position_code == "01020304050607089" and job.majors_raw == expected
+    assert job.locations[0].province_name == FEEDS[key].region
+    assert job.batch.year == 2026 and job.listing_url == home
+
+
 def test_shijiazhuang_grouped_headers():
     header = ["单位名称", "部门/子公司（分公司）", "岗位名称", "岗位序列号", "需求人数", "报名条件"]
     sub = [None] * 5 + ["专业要求", "学历要求"]
@@ -87,26 +114,6 @@ def test_window_no_invented_dates():
     assert start is None and end.day == 31
     with pytest.raises(ValueError):
         _window("报名时间：2026年12月15日至12月12日", None)
-
-
-@pytest.fixture
-def public_site(monkeypatch):
-    pages = {}
-    requests = []
-
-    def handler(request):
-        url = str(request.url)
-        requests.append(url)
-        if request.url.path == "/robots.txt" and url not in pages:
-            return httpx.Response(404)
-        body = pages[url]
-        if isinstance(body, int):
-            return httpx.Response(body)
-        return httpx.Response(200, content=body)
-
-    original = httpx.AsyncClient
-    monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: original(transport=httpx.MockTransport(handler), **kw))
-    return pages, requests
 
 
 def test_hunan_discovery_updates_and_preserves_favorite(public_site, session, settings, client):
@@ -240,6 +247,8 @@ def test_attachment_host_and_size(public_site):
 def test_schedule_isolates_failures_and_skips_recent_or_paused(session_factory, session, settings, monkeypatch):
     sources = {s.key: s for s in session.scalars(select(SourceRegistry))}
     assert all(sources[k].base_url == feed.index for k, feed in FEEDS.items())
+    for key in sources.keys() - {"beijing_exam", "hunan_exam", "beijing_institution", "shijiazhuang_soe"}:
+        sources[key].enabled = False
     sources["chengtong_hq"].enabled = False
     sources["shijiazhuang_soe"].health_status = "PAUSED"
     session.add(CrawlRun(source_id=sources["hunan_exam"].id, started_at=datetime.now(UTC), status="FAILED"))
