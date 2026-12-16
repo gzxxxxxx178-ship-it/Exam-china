@@ -11,9 +11,9 @@ from datetime import UTC, datetime, timedelta
 import httpx
 
 from app.crawlers.base import DiscoveredItem, ParsedLocation, ParsedPosition, ParsedRecruitment, RawPayload
+from app.crawlers.bulk_tables import PROVINCES
 from app.crawlers.official_jobs import BEIJING, FEEDS, Feed, OfficialJobs, UnsupportedNotice
 from app.domain.enums import LocationPrecision, RecruitmentStatus, RecruitmentType
-from app.importers.national_exam_positions import PROVINCE_CODES
 
 
 SITE = "https://www.fenbi.com"
@@ -25,10 +25,6 @@ CATALOGS = {
 DIRECTORIES = {
     key: Feed(f"{SITE}/page/positions-exams/{kind}", "", f"粉笔 · {label}职位库", category)
     for key, (kind, label, category) in CATALOGS.items()
-}
-PROVINCES = {
-    re.sub(r"维吾尔自治区|壮族自治区|回族自治区|自治区|省|市", "", name): name
-    for name, code in PROVINCE_CODES.items() if code < "710000"
 }
 
 

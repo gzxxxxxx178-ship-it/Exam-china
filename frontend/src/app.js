@@ -67,6 +67,8 @@ async function details(id) {
     const actions=el('div',null,'row')
     const sourceLabel=j.from_directory?'查看粉笔职位页 ↗':j.user_provided?'查看导入来源 ↗':'查看官方公告 ↗'
     actions.append(savedButton(j),link(sourceLabel,j.announcement_url || j.source_url))
+    const vacancy=j.other_requirements?.match(/中智招聘网-职位链接：(https:\/\/www\.ciiczhaopin\.com\/position\/detail\?uuid=[a-f0-9]{32})/i)
+    if(vacancy)actions.append(link('查看中智职位页 ↗',vacancy[1]))
     const content=[el('p',j.batch_title,'muted'),actions]
     for(const [heading,fields] of [
       ['岗位信息',{'招录单位':j.employer_name||j.organization_name,'用人司局':j.department,'职位代码':j.position_code,'招录人数':j.headcount,
@@ -93,6 +95,9 @@ function card(job) {
   const heading=el('div',null,'row')
   const badge=el('span',(job.from_directory?'粉笔 · ':'')+statuses[job.status], 'badge '+job.status)
   heading.append(button(job.title,()=>details(job.id),'job-title'),badge)
+  if(job.batch_title?.includes('面向西藏籍高校毕业生'))heading.append(el('span','西藏籍专项','badge'))
+  if(job.batch_title?.includes('紧缺人才（岗位）目录'))heading.append(el('span','需求目录','badge'))
+  if(job.other_requirements?.includes('长期招聘可能提前招满'))heading.append(el('span','招满即止 · 需核实','badge'))
   top.append(heading,savedButton(job))
   const agency=[job.employer_name || job.organization_name,job.department].filter(Boolean).join(' · ')
   const meta=el('div',null,'row meta')
@@ -174,11 +179,13 @@ function renderCoverage(sources){
     const feeds=sources.filter(s=>s.interval_minutes && types.includes(s.category))
     const provinces=[...new Set(feeds.flatMap(s=>s.provinces))].sort((a,b)=>a.localeCompare(b,'zh'))
     const count=feeds.reduce((n,s)=>n+s.position_count,0)
+    const directory=feeds.filter(s=>s.authority_level==='DIRECTORY').reduce((n,s)=>n+s.position_count,0)
     const detail=el('details')
     detail.open=!!expanded[index]
     const title=el('summary',name)
     title.append(el('strong',provinces.length+' 个地区'),el('small',count.toLocaleString()+' 个岗位'))
-    detail.append(title,el('p',provinces.join('、')||'暂无可识别地区'))
+    detail.append(title,el('small','官方 '+(count-directory).toLocaleString()+' · 第三方 '+directory.toLocaleString()),
+      el('p',provinces.join('、')||'暂无可识别地区'))
     return detail
   }))
 }

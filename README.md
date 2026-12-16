@@ -18,6 +18,28 @@ uv run uvicorn app.main:app --reload
 
 ## 自动采集岗位
 
+### 事业单位与国企批量采集
+
+0.8 版增加 24 个官方采集入口。点击「系统状态」的类别，可以分别查看官方和第三方岗位数量。统计按职位记录计算，一个职位可以招聘多人。岗位库包含已经截止的批次，查询在招岗位时请选择「正在报名」。
+
+| 定期检查的官方栏目 | 来源键 | 每轮上限 |
+| --- | --- | --- |
+| [福建省人社厅](https://rst.fujian.gov.cn/zw/ztzl/zxzt/sydwrczp/gccrczpfa/) | `fujian_talent` | 15 份高校、医院等高层次人才方案的正文表格 |
+| [江苏省人社厅](https://jshrss.jiangsu.gov.cn/col/col93343/index.html) | `jiangsu_institution` | 3 份省属事业单位统一招聘公告 |
+| [吉林省国资委](https://gzw.jl.gov.cn/gqdt/qyzp/) | `jilin_soe` | 3 份监管企业集中招聘公告，含社会招聘和毕业生岗位 |
+| [苏州市国资委](https://guozw.suzhou.gov.cn/gzw/ggl/list.shtml) | `suzhou_soe` | 3 份市属国企紧缺人才需求目录 |
+| [淮安市国资委](https://gzw.huaian.gov.cn/col/14916_612632/index.html) | `huaian_soe` | 3 份市属企业分批招聘公告 |
+
+上述栏目每天检查一次。另有 19 个指定批次按天或按周复查原公告及附件。指定批次只跟踪已有链接的更新，下一年度需要接入新公告。各批次原文链接、间隔和来源键见[来源配置](config/sources.yaml)。
+
+| 指定批次 | 覆盖内容 |
+| --- | --- |
+| 事业单位 | 广东全省、湖北省直、鄂州、平顶山、洛阳、汉中、广安、阿坝州、南京教育系统、广州增城、淄博及射阳卫健系统 |
+| 地方国企 | 盐城青年人才引进、盐城交投、阜宁、阿坝州、北京怀柔管培生、连云港赣榆农业发展集团 |
+| 央企 | [面向西藏籍高校毕业生专项](https://rsj.shannan.gov.cn/xwzx/zpxx/202605/t20260522_169861.html)，按岗位表中的工作城市筛选，保留生源限制提示和职位链接 |
+
+### 其他官方栏目
+
 | 官方栏目 | 命令行来源键 | 间隔 | 每轮范围 |
 | --- | --- | --- | --- |
 | [北京市公务员招考](https://www.beijing.gov.cn/gongkai/rsxx/gwyzk/index.html) | `beijing_exam` | 24 小时 | 最新年度招考简章，含各类职位表 |
@@ -27,6 +49,8 @@ uv run uvicorn app.main:app --reload
 | [北京市人社局](https://rsj.beijing.gov.cn/xxgk/gkzp/) | `beijing_institution` | 6 小时 | 最近 5 条符合条件的公开招聘公告中的标准 Excel 岗位表 |
 | [石家庄市国资委](https://gzw.sjz.gov.cn/) | `shijiazhuang_soe` | 12 小时 | 首页最多 3 条市属国企公开招聘公告，含多份岗位表 |
 | [中国诚通](https://www.cctgroup.com.cn/cctgroup/rlzy/rczp/index.html) | `chengtong_hq` | 12 小时 | 最多 2 条总部公开招聘公告中的岗位职责和任职资格 |
+
+### 第三方公开目录
 
 | 第三方公开目录 | 命令行来源键 | 间隔 | 采集范围 |
 | --- | --- | --- | --- |

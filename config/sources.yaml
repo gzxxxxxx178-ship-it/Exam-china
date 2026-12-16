@@ -203,3 +203,363 @@ sources:
       min_interval_seconds: 3
     interval_minutes: 180
     enabled: true
+
+  - key: guangdong_institution_2026
+    name: 湛江市人社局 · 广东省事业单位集中招聘
+    category: PUBLIC_INSTITUTION
+    base_url: https://www.zhanjiang.gov.cn/zjsfw/bmdh/rsj/zwgk/ztlm/gkzl/content/mpost_2143632.html
+    authority_level: PROVINCE
+    province_code: "440000"
+    city_code: null
+    adapter_key: guangdong_institution_2026
+    crawl_policy:
+      access_note: 5 张岗位表含专项、中央驻粤等岗位。考区不等同于工作地点。
+      max_items: 1
+      min_interval_seconds: 3
+    interval_minutes: 10080
+    enabled: true
+
+  - key: jilin_soe
+    name: 吉林省国资委 · 吉林省监管企业集中招聘
+    category: SOE_LOCAL
+    base_url: https://gzw.jl.gov.cn/gqdt/qyzp/
+    authority_level: PROVINCE
+    province_code: "220000"
+    city_code: null
+    adapter_key: jilin_soe
+    crawl_policy:
+      access_note: 监管企业社会招聘和高校毕业生招聘，按工作地点收录。
+      max_items: 3
+      min_interval_seconds: 3
+    interval_minutes: 1440
+    enabled: true
+
+  - key: tibet_central_2026
+    name: 山南市人社局 · 央企西藏籍专项招聘
+    category: SOE_CENTRAL
+    base_url: https://rsj.shannan.gov.cn/xwzx/zpxx/202605/t20260522_169861.html
+    authority_level: CITY
+    province_code: null
+    city_code: null
+    adapter_key: tibet_central_2026
+    crawl_policy:
+      access_note: 2026 年西藏籍高校毕业生等专项，工作城市遍布多省，具体资格与有效期请查原文。
+      max_items: 1
+      min_interval_seconds: 3
+    interval_minutes: 10080
+    enabled: true
+
+  - key: hubei_institution_2026
+    name: 湖北省人社厅 · 湖北省直事业单位
+    category: PUBLIC_INSTITUTION
+    base_url: https://rst.hubei.gov.cn/bmdt/ztzl/ywzl/hbsszsydwgkzp/zpgg/202602/t20260202_5867947.shtml
+    authority_level: PROVINCE
+    province_code: "420000"
+    city_code: null
+    adapter_key: hubei_institution_2026
+    crawl_policy:
+      access_note: 省直单位统一招聘，含专业、学历和面试入围比例。
+      max_items: 1
+      min_interval_seconds: 3
+    interval_minutes: 10080
+    enabled: true
+
+  - key: suzhou_soe
+    name: 苏州市国资委 · 苏州市属国企紧缺岗位
+    category: SOE_LOCAL
+    base_url: https://guozw.suzhou.gov.cn/gzw/ggl/list.shtml
+    authority_level: CITY
+    province_code: "320000"
+    city_code: "320500"
+    adapter_key: suzhou_soe
+    crawl_policy:
+      access_note: 紧缺人才需求目录，非统一报名公告，具体在招情况请咨询企业。
+      max_items: 3
+      min_interval_seconds: 3
+    interval_minutes: 1440
+    enabled: true
+
+  - key: yancheng_soe_2026
+    name: 盐城市国资委 · 盐城国企青年人才引进
+    category: SOE_LOCAL
+    base_url: https://jsycgzw.yancheng.gov.cn/art/2025/10/31/art_522_4377290.html
+    authority_level: CITY
+    province_code: "320000"
+    city_code: "320900"
+    adapter_key: yancheng_soe_2026
+    crawl_policy:
+      access_note: 2026 年度市属和各县区国企人才引进岗位，注意高校范围。
+      max_items: 1
+      min_interval_seconds: 3
+    interval_minutes: 10080
+    enabled: true
+
+  - key: jiangsu_institution
+    name: 江苏省人社厅 · 江苏省属事业单位
+    category: PUBLIC_INSTITUTION
+    base_url: https://jshrss.jiangsu.gov.cn/col/col93343/index.html
+    authority_level: PROVINCE
+    province_code: "320000"
+    city_code: null
+    adapter_key: jiangsu_institution
+    crawl_policy:
+      access_note: 省属事业单位统一公开招聘岗位。
+      max_items: 3
+      min_interval_seconds: 3
+    interval_minutes: 1440
+    enabled: true
+
+  - key: pingdingshan_institution_2026
+    name: 平顶山市人社局 · 平顶山事业单位联考
+    category: PUBLIC_INSTITUTION
+    base_url: https://rsj.pds.gov.cn/contents/13460/743644.html
+    authority_level: CITY
+    province_code: "410000"
+    city_code: "410400"
+    adapter_key: pingdingshan_institution_2026
+    crawl_policy:
+      access_note: 市县事业单位联考，未列岗位名称时展示岗位类别及等级。
+      max_items: 1
+      min_interval_seconds: 3
+    interval_minutes: 10080
+    enabled: true
+
+  - key: luoyang_institution_2026
+    name: 洛阳市政府 · 洛阳市直事业单位联考
+    category: PUBLIC_INSTITUTION
+    base_url: https://www.ly.gov.cn/2026/04-22/1056394.html
+    authority_level: CITY
+    province_code: "410000"
+    city_code: "410300"
+    adapter_key: luoyang_institution_2026
+    crawl_policy:
+      access_note: 2026 年市直事业单位公开招聘联考岗位。
+      max_items: 1
+      min_interval_seconds: 3
+    interval_minutes: 10080
+    enabled: true
+
+  - key: ezhou_institution_2026
+    name: 鄂州市政府 · 鄂州事业单位
+    category: PUBLIC_INSTITUTION
+    base_url: https://www.ezhou.gov.cn/bsfw_0/ztfwcs/jy1/gkgz/wyk/202602/t20260213_751069.html
+    authority_level: CITY
+    province_code: "420000"
+    city_code: "420700"
+    adapter_key: ezhou_institution_2026
+    crawl_policy:
+      access_note: 2026 年事业单位统招岗位表。
+      max_items: 1
+      min_interval_seconds: 3
+    interval_minutes: 10080
+    enabled: true
+
+  - key: huaian_soe
+    name: 淮安市国资委 · 淮安市属国企
+    category: SOE_LOCAL
+    base_url: https://gzw.huaian.gov.cn/col/14916_612632/index.html
+    authority_level: CITY
+    province_code: "320000"
+    city_code: "320800"
+    adapter_key: huaian_soe
+    crawl_policy:
+      access_note: 市属企业分批招聘岗位及任职要求。
+      max_items: 3
+      min_interval_seconds: 3
+    interval_minutes: 1440
+    enabled: true
+
+  - key: yancheng_transport_2026
+    name: 盐城市国资委 · 盐城交投
+    category: SOE_LOCAL
+    base_url: https://jsycgzw.yancheng.gov.cn/art/2026/9/17/art_522_4454409.html
+    authority_level: CITY
+    province_code: "320000"
+    city_code: "320900"
+    adapter_key: yancheng_transport_2026
+    crawl_policy:
+      access_note: 2026 年集团及下属企业公开招聘岗位。
+      max_items: 1
+      min_interval_seconds: 3
+    interval_minutes: 10080
+    enabled: true
+
+  - key: funing_soe_2026
+    name: 阜宁县政府 · 阜宁县属国企
+    category: SOE_LOCAL
+    base_url: https://www.funing.gov.cn/art/2026/9/29/art_6617_4457862.html
+    authority_level: DISTRICT
+    province_code: "320000"
+    city_code: "320900"
+    adapter_key: funing_soe_2026
+    crawl_policy:
+      access_note: 2026 年县属企业招聘岗位。
+      max_items: 1
+      min_interval_seconds: 3
+    interval_minutes: 10080
+    enabled: true
+
+  - key: aba_soe_2026
+    name: 阿坝州政府 · 阿坝州国企
+    category: SOE_LOCAL
+    base_url: https://www.abazhou.gov.cn/abazhou/c109351/202608/d200ab8f2b54441d879ade02ca045202.shtml
+    authority_level: CITY
+    province_code: "510000"
+    city_code: "513200"
+    adapter_key: aba_soe_2026
+    crawl_policy:
+      access_note: 2026 年第二批次国企人才招引。
+      max_items: 1
+      min_interval_seconds: 3
+    interval_minutes: 10080
+    enabled: true
+
+  - key: huairou_soe_2027
+    name: 怀柔区政府 · 怀柔国企管培生
+    category: SOE_LOCAL
+    base_url: https://www.bjhr.gov.cn/zwgk/tzgg/202611/t20261123_4955743.html
+    authority_level: DISTRICT
+    province_code: "110000"
+    city_code: "110100"
+    adapter_key: huairou_soe_2027
+    crawl_policy:
+      access_note: 面向部分目标高校的应届毕业生，招聘人数合并列示。
+      max_items: 1
+      min_interval_seconds: 3
+    interval_minutes: 1440
+    enabled: true
+
+  - key: ganyu_soe_2026
+    name: 赣榆区政府 · 赣榆农业发展集团
+    category: SOE_LOCAL
+    base_url: https://www.ganyu.gov.cn/gyqzf/gsgg/content/4764e71a-68dd-4aa3-99a1-91259accc192.html
+    authority_level: DISTRICT
+    province_code: "320000"
+    city_code: "320700"
+    adapter_key: ganyu_soe_2026
+    crawl_policy:
+      access_note: 集团及下属企业公开招聘，报名跨 2026 和 2027 年。
+      max_items: 1
+      min_interval_seconds: 3
+    interval_minutes: 1440
+    enabled: true
+
+  - key: hanzhong_institution_2026
+    name: 汉中市政府 · 汉中事业单位
+    category: PUBLIC_INSTITUTION
+    base_url: https://www.hanzhong.gov.cn/hzszf/zwgk/rsxx/sydwzl/202608/626fbdc7f30a49b0bdcb26843f3dad22.shtml
+    authority_level: CITY
+    province_code: "610000"
+    city_code: "610700"
+    adapter_key: hanzhong_institution_2026
+    crawl_policy:
+      access_note: 2026 年下半年市县岗位表，按学历层次保留专业。
+      max_items: 1
+      min_interval_seconds: 3
+    interval_minutes: 10080
+    enabled: true
+
+  - key: guangan_institution_2026
+    name: 武胜县政府 · 广安事业单位
+    category: PUBLIC_INSTITUTION
+    base_url: https://www.wusheng.gov.cn/zfxxgk/c112411/pc/content/content_2123586061647949824.html
+    authority_level: DISTRICT
+    province_code: "510000"
+    city_code: "511600"
+    adapter_key: guangan_institution_2026
+    crawl_policy:
+      access_note: 2026 年下半年广安市岗位条件一览表。
+      max_items: 1
+      min_interval_seconds: 3
+    interval_minutes: 10080
+    enabled: true
+
+  - key: aba_institution_2026
+    name: 阿坝州政府 · 阿坝州事业单位
+    category: PUBLIC_INSTITUTION
+    base_url: https://abazhou.gov.cn/abazhou/c101965/202611/e0a399b6175a4f039bad83dceebe7fe3.shtml
+    authority_level: CITY
+    province_code: "510000"
+    city_code: "513200"
+    adapter_key: aba_institution_2026
+    crawl_policy:
+      access_note: 2026 年下半年全州岗位条件一览表。
+      max_items: 1
+      min_interval_seconds: 3
+    interval_minutes: 10080
+    enabled: true
+
+  - key: nanjing_institution_2026
+    name: 南京市人社局 · 南京教师招聘
+    category: PUBLIC_INSTITUTION
+    base_url: https://rsj.nanjing.gov.cn/njsrlzyhshbzj/202612/t20261203_6054590.html
+    authority_level: CITY
+    province_code: "320000"
+    city_code: "320100"
+    adapter_key: nanjing_institution_2026
+    crawl_policy:
+      access_note: 2026 年 12 月教师岗位需求表，按学校和学科拆分。
+      max_items: 1
+      min_interval_seconds: 3
+    interval_minutes: 10080
+    enabled: true
+
+  - key: zengcheng_institution_2027
+    name: 增城区政府 · 增城事业单位
+    category: PUBLIC_INSTITUTION
+    base_url: https://www.zc.gov.cn/zx/ztjj/rcfw/zpxx/content/post_11083425.html
+    authority_level: DISTRICT
+    province_code: "440000"
+    city_code: "440100"
+    adapter_key: zengcheng_institution_2027
+    crawl_policy:
+      access_note: 面向 2027 年应届毕业生，分 A、B 两类岗位表。
+      max_items: 1
+      min_interval_seconds: 3
+    interval_minutes: 10080
+    enabled: true
+
+  - key: zibo_health_2026
+    name: 淄博市卫健委 · 卫生系统人才招聘
+    category: PUBLIC_INSTITUTION
+    base_url: https://ws.zibo.gov.cn/art/2026/11/30/art_814_3033426.html
+    authority_level: CITY
+    province_code: "370000"
+    city_code: "370300"
+    adapter_key: zibo_health_2026
+    crawl_policy:
+      access_note: 2026 年第二批卫生健康系统高层次人才岗位。
+      max_items: 1
+      min_interval_seconds: 3
+    interval_minutes: 1440
+    enabled: true
+
+  - key: sheyang_health_2027
+    name: 射阳县政府 · 卫健委直属事业单位
+    category: PUBLIC_INSTITUTION
+    base_url: https://www.sheyang.gov.cn/art/2026/12/16/art_24040_4476111.html
+    authority_level: DISTRICT
+    province_code: "320000"
+    city_code: "320900"
+    adapter_key: sheyang_health_2027
+    crawl_policy:
+      access_note: 2027 年第一批招聘，以报名窗口为准。
+      max_items: 1
+      min_interval_seconds: 3
+    interval_minutes: 1440
+    enabled: true
+
+  - key: fujian_talent
+    name: 福建省人社厅 · 高层次人才招聘
+    category: PUBLIC_INSTITUTION
+    base_url: https://rst.fujian.gov.cn/zw/ztzl/zxzt/sydwrczp/gccrczpfa/
+    authority_level: PROVINCE
+    province_code: "350000"
+    city_code: null
+    adapter_key: fujian_talent
+    crawl_policy:
+      access_note: 高校、医院等高层次人才岗位。长期招聘可能提前招满，请向单位核实。
+      max_items: 15
+      min_interval_seconds: 3
+    interval_minutes: 1440
+    enabled: true

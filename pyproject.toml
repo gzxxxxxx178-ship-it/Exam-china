@@ -1,6 +1,6 @@
 [project]
 name = "exam-finding"
-version = "0.7.0"
+version = "0.8.0"
 description = "个人使用的公职、事业单位与国企招聘信息聚合系统"
 readme = "README.md"
 requires-python = ">=3.12"
