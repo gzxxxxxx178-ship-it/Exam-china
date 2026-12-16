@@ -1,11 +1,13 @@
-# Exam Finding
+# ExamDesk · 岗位雷达
 
-个人使用的公职、事业单位和国企招聘信息聚合系统。当前已完成国家公务员局公告采集、2026 国考官方 XLS 导入、省市筛选 API 和本地岗位查询页面。
+在本机查询国考和国网岗位，支持多条件筛选、收藏、详情、Excel 导出和考试日历。参阅[使用指南](docs/README.md)和[目录说明](design/architecture.md#12-项目目录)。
 
 ## 启动
 
+在项目根目录运行。旧版升级后先同步依赖并执行 `init-db`，为已有岗位添加收藏字段，保留原有数据路径。前端由 FastAPI 直接提供，无需单独构建。
+
 ```bash
-uv sync
+uv sync --locked
 uv run python -m app.cli init-db
 uv run uvicorn app.main:app --reload
 ```
@@ -17,7 +19,12 @@ uv run uvicorn app.main:app --reload
 - `GET /health`：服务和数据库状态；
 - `GET /api/divisions`：行政区划级联数据；
 - `GET /api/location-options`：按已导入岗位生成省市筛选项；
-- `GET /api/positions`：按省、市、类别、状态和关键词筛选岗位；
+- `GET /api/positions` 支持省市、年度、类别、状态、学历、专业、政治面貌、身份、收藏和关键词组合筛选。
+- `GET /api/positions/summary` 返回岗位总数、收藏数和年度选项。
+- `GET /api/positions/{id}` 提供完整岗位详情和原文链接。
+- `PUT /api/positions/{id}/favorite` 接收 `{"is_favorite": true}` 或 `false`。
+- `GET /api/positions/export` 下载符合相同条件的全部岗位。
+- `GET /api/events/calendar` 按批次展示已知日程。
 - `GET /api/batches`：招聘批次列表；
 - `GET /api/batches/{id}`：批次详情和考试时间线；
 - `GET /api/sources/coverage`：来源接入和采集健康状态。
@@ -56,7 +63,15 @@ uv run python -m app.cli import-national-exam "/绝对路径/招考简章.xls" -
 uv run python -m app.cli import-national-exam "/绝对路径/招考简章.xls"
 ```
 
-导入器以“部门代码 + 职位代码”作为来源唯一键，重复执行不会重复写入。源文件会按 SHA-256 留存到本地原始数据目录，原始下载文件不会被修改。
+导入前须先正式采集对应年度的公告。导入器从 XLS 文件名、工作表名和表头上方的标题识别考试年度，忽略岗位备注中的毕业年份。年度冲突或批次缺失会停止导入。文件没有年度时，从 `GET /api/batches` 取得对应批次的 `source_batch_id`，手工指定，例如：
+
+```bash
+uv run python -m app.cli import-national-exam "招考简章.xls" --batch-source-id national-civil-service-2027 --dry-run
+```
+
+导入器以批次内的“部门代码 + 职位代码”作为来源唯一键，重复执行不会重复写入。源文件会按 SHA-256 留存到本地原始数据目录，原始下载文件不会被修改。
+
+更新旧数据库时，重新运行上面的正式采集命令可用新版解析器补录报名时间。岗位和批次接口按查询时刻计算报名状态，开始前为 UPCOMING，开始至截止时刻（含）为 OPEN，超过截止时刻为 CLOSED。已确认的考试、面试、录用、取消等状态优先。API 时间按 UTC 返回，换算为北京时间需加 8 小时。
 
 ## 国家电网来源状态
 
@@ -69,7 +84,7 @@ uv run python -m app.cli import-state-grid-pdf "/绝对路径/招聘需求.pdf" 
 uv run python -m app.cli import-state-grid-pdf "/绝对路径/招聘需求.pdf"
 ```
 
-导入器会保留单位、工作城市、专业类别和学历要求；PDF 未提供的岗位名称、招聘人数、报名时间和截止时间不会补写。
+当前支持江西科晨的单页四列模板。同一批次内按单位、工作城市、专业类别和学历要求区分需求，完全相同的行只导入一次，重复数见 `duplicate_rows`。重导旧文件会原地升级匹配的旧记录。源表没有职位代码，以上四项任一变动会被视为新需求，旧记录不会自动删除。显示标题由年度和专业合成，招聘人数、报名时间和截止时间保持为空。
 
 ## 测试
 
@@ -77,4 +92,4 @@ uv run python -m app.cli import-state-grid-pdf "/绝对路径/招聘需求.pdf"
 uv run pytest
 ```
 
-完整设计见 [ARCHITECTURE.md](ARCHITECTURE.md)。
+Windows 也可以在项目根目录执行 `./scripts/check.ps1`，在独立数据库上检查迁移和测试。完整设计见[架构说明](design/architecture.md)。

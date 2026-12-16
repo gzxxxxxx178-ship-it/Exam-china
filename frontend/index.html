@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>岗位雷达 · ExamDesk</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <a class="brand" href="#positions"><span data-icon="radar"></span>ExamDesk</a>
+    <nav aria-label="主导航">
+      <a href="#positions"><span data-icon="case"></span>岗位查询</a>
+      <a href="#favorites"><span data-icon="star"></span>我的收藏<b id="favorite-count">0</b></a>
+      <a href="#calendar"><span data-icon="calendar"></span>考试日历</a>
+      <a href="#system"><span data-icon="database"></span>系统状态</a>
+    </nav>
+    <div class="local"><span data-icon="shield"></span>本机版 · 岗位雷达</div>
+  </aside>
+  <main>
+    <header>
+      <div class="state"><i></i><span id="connection">正在连接</span><small id="updated"></small></div>
+      <div class="row tools">
+        <a href="/docs" target="_blank" rel="noopener"><span data-icon="book"></span>接口文档</a>
+        <button id="refresh"><span data-icon="refresh"></span>刷新数据</button>
+      </div>
+    </header>
+    <p id="error" class="error" role="alert" hidden></p>
+    <div class="bar titlebar">
+      <h1 id="title">岗位查询</h1>
+      <div class="row" id="job-actions">
+        <button id="guide"><span data-icon="help"></span>导入说明</button>
+        <button id="export" disabled><span data-icon="download"></span>导出 Excel</button>
+      </div>
+    </div>
+    <div id="jobs">
+      <form class="panel" id="filters">
+        <div class="search">
+          <label><span data-icon="search"></span><input id="keyword" type="search" name="keyword" placeholder="搜索职位、单位、职位代码或专业" aria-label="搜索岗位"></label>
+          <button class="primary" type="submit">查询岗位</button>
+        </div>
+        <div class="fields">
+          <label>招聘年度<select id="year" name="year"><option value="">全部年度</option></select></label>
+          <label>招聘类别<select id="category" name="categories"><option value="">全部类别</option></select></label>
+          <label>工作省份<select id="province" name="province_name"><option value="">全国</option></select></label>
+          <label>工作城市<select id="city" name="city_name" disabled><option value="">全部城市</option></select></label>
+          <label>学历要求<select id="education" name="education"><option value="">全部学历</option><option>大专</option><option>本科</option><option>硕士</option><option>博士</option><option value="不限">学历不限</option></select></label>
+          <label>专业要求<input id="major" name="major" list="majors" placeholder="专业名称、类别或不限" autocomplete="off"></label>
+          <datalist id="majors"><option>不限</option><option>计算机类</option><option>法学类</option><option>经济学类</option><option>会计</option><option>电工类</option></datalist>
+          <label>身份与经历<select id="audience" name="audience"><option value="">全部身份</option><option value="graduate">应届毕业生</option><option value="social">社会人员</option><option value="experience">要求基层经历</option><option value="no_experience">基层年限不限</option></select></label>
+          <label>政治面貌<select id="politics" name="political_status"><option value="">全部面貌</option><option>中共党员</option><option>共青团员</option><option>群众</option><option value="不限">政治面貌不限</option></select></label>
+        </div>
+        <div class="bar filter-footer">
+          <label class="check"><input id="broader-scope" type="checkbox" name="include_broader_scope" value="true">包含省级统筹、全国及地点待定岗位</label>
+          <button type="reset" class="plain"><span data-icon="reset"></span>重置筛选</button>
+        </div>
+      </form>
+      <div class="bar results-bar">
+        <div class="tabs" id="status-tabs" aria-label="报名状态">
+          <button data-status="" aria-pressed="true">全部状态</button><button data-status="OPEN">正在报名</button>
+          <button data-status="UPCOMING">即将报名</button><button data-status="CLOSED">报名截止</button>
+          <select id="other-status" aria-label="更多状态"><option value="">更多</option></select>
+        </div>
+        <div class="row"><span id="total" aria-live="polite"></span><select id="page-size" aria-label="每页条数"><option value="20">20 条 / 页</option><option value="50">50 条 / 页</option><option value="100">100 条 / 页</option></select></div>
+      </div>
+      <section id="results" aria-label="岗位列表"></section>
+      <div class="pager row" id="pager" hidden>
+        <button id="previous">上一页</button><span id="pages"></span><button id="next">下一页</button>
+      </div>
+    </div>
+    <div id="calendar" hidden>
+      <section class="panel bar calendar-tools">
+        <div class="row"><button id="prev-month" aria-label="上个月"><span data-icon="left"></span></button>
+          <input type="month" id="month" aria-label="月份">
+          <button id="next-month" aria-label="下个月"><span data-icon="right"></span></button>
+          <button id="today">今天</button></div>
+        <div class="row"><select id="calendar-category" aria-label="日历类别"><option value="">全部类别</option></select>
+        <label class="check"><input type="checkbox" id="calendar-favorites">仅收藏批次</label></div>
+      </section>
+      <div class="calendar-wrap">
+        <section class="panel"><div class="month-grid" id="grid"></div>
+          <p class="muted">按北京时间显示，色标表示日程开始或截止。点击日期查看当天安排。</p>
+        </section>
+        <section class="panel" id="agenda"></section>
+      </div>
+    </div>
+    <div id="system" hidden>
+      <section class="panel"><div class="bar"><h2>数据来源</h2><span id="inventory"></span></div><div id="sources"></div></section>
+      <section class="panel"><h2>最近采集</h2><div id="runs"></div></section>
+    </div>
+  </main>
+</div>
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <div class="bar dialog-head"><h2 id="dialog-title"></h2><button id="close" aria-label="关闭"><span data-icon="close"></span></button></div>
+  <div id="detail"></div>
+</dialog>
+<div id="notice" hidden role="status"></div>
+</body>
+</html>
