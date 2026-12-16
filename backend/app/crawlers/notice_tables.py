@@ -7,10 +7,10 @@ from app.crawlers.base import ParsedLocation, ParsedPosition
 from app.crawlers.job_tables import identity
 from app.domain.enums import LocationPrecision
 
-TITLES = ("招聘岗位", "岗位名称", "岗位", "需求岗位", "拟聘岗位")
-COUNTS = ("招聘人数", "人数", "拟招聘人数")
-MAJORS = ("专业", "专业要求", "需求专业", "学科或专业要求")
-EDUCATION = ("学历学位要求", "学历学位", "学位学历", "学历、学位", "学历、学位要求")
+TITLES = ("招聘岗位", "岗位名称", "岗位", "需求岗位", "拟聘岗位", "招聘岗位及代码")
+COUNTS = ("招聘人数", "人数", "拟招聘人数", "招收人数", "需求数", "数量")
+MAJORS = ("专业", "专业要求", "需求专业", "学科或专业要求", "学科专业", "所学专业", "岗位要求")
+EDUCATION = ("学历学位要求", "学历学位", "学位学历", "学历、学位", "学历、学位要求", "学历、资历要求")
 
 
 def _rows(table):
@@ -60,6 +60,8 @@ def parse_notice_tables(tables, title):
                 return next((row[k] for k in keys if row.get(k)), None)
 
             name, count, major = value(TITLES), value(COUNTS), value(MAJORS)
+            if name in ("合计", "总计", "小计"):
+                continue
             if by_department and row["单位"]:
                 name = row["单位"] + "（高层次人才）"
             if not name or not count or not count.isdecimal() or not 0 < int(count) <= 50000:
@@ -67,6 +69,8 @@ def parse_notice_tables(tables, title):
             unit = row.get("招聘单位") or employer
             code = row.get("岗位代码")
             serial = code or value(("序号", "岗位序号"))
+            if serial and "部门" in row:
+                serial = identity(serial, row["部门"], name)
             other = [f"{k}：{v}" for k, v in row.items() if v and
                      k not in (*TITLES, *COUNTS, *MAJORS, *EDUCATION, "岗位代码", "招聘单位", "序号", "岗位序号")]
             other.append("长期招聘可能提前招满，请核实剩余名额和单位公告。")

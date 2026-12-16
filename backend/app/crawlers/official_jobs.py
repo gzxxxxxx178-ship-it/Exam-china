@@ -18,6 +18,7 @@ from xlrd.biffh import XLRDError
 
 from app.crawlers.base import DiscoveredItem, ParsedRecruitment, RawPayload, SourceAccessBlockedError
 from app.crawlers.bulk_tables import parse_bulk_book
+from app.crawlers.current_tables import parse_current_book, parse_shanghai_text
 from app.crawlers.job_tables import identity, parse_book, parse_chengtong
 from app.crawlers.notice_tables import parse_notice_tables
 from app.domain.enums import RecruitmentStatus, RecruitmentType
@@ -35,9 +36,57 @@ class Feed:
     single_notice: bool = False
     bulk: bool = False
     seed: str | None = None
+    current: bool = False
+
+
+RECRUITMENT = (
+    r"(?!.*(?:拟聘|拟录|延长|延期|结果|笔试|面试|体检|递补|名单|调整|公示|更正|"
+    r"取消|核减|变更|补充公告|资格复审|成绩|终止))"
+)
+INSTITUTION_NOTICE = RECRUITMENT + r".+(?:学院|大学|学校|博物馆|中心|医院).*招聘.*公告.*"
+ENTERPRISE_NOTICE = RECRUITMENT + r".*(?:公司|集团|企业).*招聘.*公告.*"
 
 
 FEEDS = {
+    "liwan_teachers": Feed(
+        "https://www.lw.gov.cn/ywdt/lwzp/",
+        RECRUITMENT + r".*教育局.*公开招聘.*事业编制教师公告.*",
+        "广州市荔湾区政府", RecruitmentType.PUBLIC_INSTITUTION, "广东省广州市荔湾区", current=True,
+    ),
+    "dongguan_teachers": Feed(
+        "https://edu.dg.gov.cn/jyzx/gsgg/",
+        RECRUITMENT + r".*教育局.*公开招聘.*事业编制教师公告.*",
+        "东莞市教育局", RecruitmentType.PUBLIC_INSTITUTION, "广东省东莞市", current=True,
+    ),
+    "qingdao_hiring": Feed(
+        "https://hrss.qingdao.gov.cn/ztzl_47/sydwzp_47/zpjz_47/",
+        RECRUITMENT + r".*(?:公开招聘事业单位工作人员|(?:事业单位|学院|学校|医院|大学).*招聘).*公告.*",
+        "青岛市人社局", RecruitmentType.PUBLIC_INSTITUTION, "山东省青岛市", current=True,
+    ),
+    "jiangsu_hiring": Feed(
+        "https://jshrss.jiangsu.gov.cn/col/col78506/index.html", INSTITUTION_NOTICE,
+        "江苏省人社厅", RecruitmentType.PUBLIC_INSTITUTION, "江苏省", current=True,
+    ),
+    "shanghai_hiring": Feed(
+        "https://rsj.sh.gov.cn/tzpgg_17408/", INSTITUTION_NOTICE,
+        "上海市人社局", RecruitmentType.PUBLIC_INSTITUTION, "上海市", current=True,
+    ),
+    "chongqing_soe": Feed(
+        "https://gzw.cq.gov.cn/gqzp/index.html", ENTERPRISE_NOTICE,
+        "重庆市国资委", RecruitmentType.SOE_LOCAL, "重庆市", current=True,
+    ),
+    "gulou_soe": Feed(
+        "https://www.gl.gov.cn/xjwz/zwgkml/zdlyxxgk/gyqy/gyqyzp/", ENTERPRISE_NOTICE,
+        "福州市鼓楼区政府", RecruitmentType.SOE_LOCAL, "福建省福州市鼓楼区", current=True,
+    ),
+    "shantou_soe": Feed(
+        "https://www.shantou.gov.cn/gzw/zwgk/tzgg/", ENTERPRISE_NOTICE,
+        "汕头市国资委", RecruitmentType.SOE_LOCAL, "广东省汕头市", current=True,
+    ),
+    "cscec_development": Feed(
+        "https://cscdc.cscec.com/rlzy/shzpp/", ENTERPRISE_NOTICE,
+        "中国建筑发展有限公司", RecruitmentType.SOE_CENTRAL, current=True,
+    ),
     "fujian_talent": Feed(
         "https://rst.fujian.gov.cn/zw/ztzl/zxzt/sydwrczp/gccrczpfa/",
         r"20\d{2}年.+?(?:学院|大学|医院|妇幼保健院|中心)(?:（[^）]+）)?"
@@ -225,6 +274,52 @@ class UnsupportedNotice(ValueError):
     """An individual notice has no supported table. Continue to the next notice."""
 
 
+class OutsideWindow(Exception):
+    """A normal skip on a rolling feed, not a broken page."""
+
+
+def _rolling_window(text, published):
+    text = re.sub(r"\s+", "", text)
+    text = re.sub(r"(?<=日)[（(](?:周|星期)[一二三四五六日天][）)]", "", text)
+    text = re.sub(r"(\d+月)(\d+日[-—至]+)(\d+日)", r"\1\2\1\3", text)
+    text = re.sub(r"自公告发布之日起开始报名，报名截止时间为", "报名时间即日起至", text)
+    text = re.sub(r"(\d{1,2})时(?:(\d{1,2})分)?", lambda m: f"{m[1]}:{int(m[2] or 0):02}", text)
+    text = re.sub(r"报名、照片上传|简历接收时间|线上报名(?=[:：])", "报名时间", text)
+    text = re.sub(r"报名时间：本方案(?:有效期自发布之日起为期一年，)?报名截止日期至", "报名时间：即日起至", text)
+    text = re.sub(r"应聘人员请于(?=20\d\d年\d+月\d+日\d+[:：]\d+[-—至])", "报名时间：", text)
+    text = re.sub(
+        r"报名时间[。:：为]?[从自]?(?:本?(?:招聘)?(?:方案|公告)?(?:发布|公布)之日|即日)起至",
+        "报名时间：即日起至", text,
+    )
+    text = re.sub(
+        r"(?:报名(?:时间)?截[止至](?:时间|日期)?|简历截止投递时间|简历接收截至)[为到至:：]?",
+        "报名截止时间：", text,
+    )
+    text = re.sub(
+        r"(?:(?:应聘者|应聘人员|意向者)请于|请应聘人员于)(" + DATE + r")前(?=登录|将|填写|投递)",
+        r"报名截止时间：\1", text,
+    )
+    if published:
+        # Some portals omit both years, especially in the photo-upload timetable.
+        def add_year(match):
+            rollover = published.month == 12 and int(match[2]) == 1
+            return f"{match[1]}{published.year + rollover}年{match[2]}月"
+
+        text = re.sub(r"(报名(?:截止)?时间[：:为]?(?:即日起至)?)(\d{1,2})月", add_year, text)
+    start, end = _window(text, published)
+    if start and end and end < start:
+        raise ValueError("公告报名起止时间顺序异常")
+    return start, end
+
+
+def _accepting(text, published, end, now):
+    # Keep start NULL. Require a submission method as well as an application deadline.
+    text = re.sub(r"\s+", "", text)
+    return bool(published is not None and end is not None and published <= now <= end
+                and re.search(r"报名方式|报名方法|报名流程|投递|网上报名|发送至|前登录|报名表|电子邮件|报名链接|简历", text)
+                and not re.search(r"报名开始时间|开始报名|开放报名|报名起始时间|暂不受理|暂停报名", text))
+
+
 def _window(text: str, published: datetime | None):
     text = re.sub(r"\s+", "", text).replace("∶", ":").replace("－", "-")
     text = re.sub(r"(?<=\d日)上午(?=\d)", "", text)
@@ -245,6 +340,8 @@ def _window(text: str, published: datetime | None):
     def point(index, end=False):
         _, month, day, hour, minute = match.groups()[index:index+5]
         y = int(match.groups()[index] or year)
+        if end and not match.groups()[index] and match[3] == "12" and int(month) == 1:
+            y += 1
         if end and hour == "24" and int(minute) == 0:
             return datetime(y, int(month), int(day), tzinfo=BEIJING) + timedelta(days=1)
         clock = day_time(int(hour), int(minute)) if hour else (day_time.max if end else day_time.min)
@@ -288,10 +385,11 @@ class OfficialJobs:
         self.client = client
         self.key = key
         self.feed = feed or FEEDS[key]
+        self.rolling = self.feed.current or key in {"beijing_institution", "fujian_talent"}
         if self.feed.bulk:
             self.parser_version = "bulk-jobs-v1"
-        elif key == "fujian_talent":
-            self.parser_version = "notice-tables-v1"
+        elif self.rolling:
+            self.parser_version = "rolling-jobs-v1"
         self.limit = 10 * 1024**2
         self.interval = 2.0
         self._last_request = 0.0
@@ -349,10 +447,26 @@ class OfficialJobs:
             return [DiscoveredItem(source_item_id=identity(self.feed.index), url=self.feed.index)]
         page = await self._page(self.feed.index)
         items = {}
-        for _, title, url in _links(page, self.feed.index):
-            if self._allowed(url) and re.fullmatch(self.feed.pattern, title):
-                key = identity(url)
-                items[key] = DiscoveredItem(source_item_id=key, url=url, title_hint=title)
+        pages = [page]
+        if self.key == "jiangsu_hiring":
+            for node in page.css('script[type="text/xml"]'):
+                pages.append(HTMLParser(re.sub(r"<!\[CDATA\[|\]\]>", "", node.text())))
+        if self.key == "beijing_institution":
+            count = re.search(r"var\s+countPage\s*=\s*(\d+)", page.html)
+            if count and "nextPage" in page.html:
+                for number in range(1, min(int(count[1]), 3)):
+                    pages.append(await self._page(urljoin(self.feed.index, f"index_{number}.html")))
+        for number, listing in enumerate(pages):
+            for _, title, url in _links(listing, self.feed.index):
+                if self.feed.current:
+                    title = re.sub(r"20\d\d-\d\d-\d\d$", "", title)
+                    if self.key == "jiangsu_hiring" and not urlsplit(url).path.startswith("/art/"):
+                        continue
+                if self._allowed(url) and re.fullmatch(self.feed.pattern, title):
+                    key = identity(url)
+                    items.setdefault(key, DiscoveredItem(
+                        source_item_id=key, url=url, title_hint=title, cursor=str(number),
+                    ))
         if self.feed.seed:
             # The most recent joint recruitment may have rolled off the first page.
             key = identity(self.feed.seed)
@@ -367,10 +481,10 @@ class OfficialJobs:
         title = _meta(page, "ArticleTitle") or item.title_hint
         if not title or not re.fullmatch(self.feed.pattern, re.sub(r"\s+", "", title)):
             raise UnsupportedNotice("公告标题与栏目不匹配")
-        if self.key in {"tibet_central_2026", "huairou_soe_2027"}:
+        if self.key in {"tibet_central_2026", "huairou_soe_2027", "chongqing_soe"}:
             # The public template stores a literal attachment anchor. Never execute its scripts.
             for script in page.css("script"):
-                for anchor in re.findall(r'<a href="\./P\d+\.xlsx">[^<>]{1,100}</a>', script.text()):
+                for anchor in re.findall(r'<a href="\./P\d+\.(?:xlsx?|docx)">[^<>]{1,140}</a>', script.text()):
                     page.body.insert_child(HTMLParser(anchor).css_first("a"))
         for node in page.css("script, style"):
             node.decompose()
@@ -379,23 +493,44 @@ class OfficialJobs:
         else:
             main = page.css_first(".TRS_UEDITOR, .time_ap") or page.root
             text = re.sub(r"\s+", " ", main.text(separator=" ", strip=True))
+        published = (_meta(page, "PubDate") or "").replace("∶", ":").strip() or None
+        if self.key in ("cscec_development", "qingdao_hiring") and not published:
+            match = re.search(r"(?:发布)?日期[：:]\s*(20\d\d-\d\d-\d\d)", page.text(strip=True))
+            published = match[1] if match else None
+        if self.rolling:
+            try:
+                date = datetime.fromisoformat(published).replace(tzinfo=BEIJING) if published else None
+                start, end = _rolling_window(text, date)
+            except ValueError as exc:
+                raise UnsupportedNotice(f"无法识别报名时间：{title}") from exc
+            now = datetime.now(UTC)
+            older_page = self.key == "beijing_institution" and item.cursor not in (None, "0")
+            if (self.feed.current or older_page) and not (start and end or _accepting(text, date, end, now)):
+                raise OutsideWindow
+            if end and end < now and (self.feed.current or self.key == "beijing_institution"):
+                raise OutsideWindow
         files = {}
-        if self.key not in ("chengtong_hq", "fujian_talent"):
+        fujian = self.key == "fujian_talent"
+        if self.key != "chengtong_hq" and not (fujian and main.css_first("table")):
             remaining = self.limit
             for node, label, href in _links(page, url):
                 if self.key == "hunan_exam":
                     label = node.parent.text(strip=True)
                 target = urlsplit(href)
-                if self.feed.bulk and target.scheme == "http" and target.netloc == urlsplit(url).netloc:
+                if (self.feed.bulk or self.feed.current) and target.scheme == "http" and target.netloc == urlsplit(url).netloc:
                     href = target._replace(scheme="https").geturl()
                 is_excel = target.path.lower().endswith((".xls", ".xlsx"))
-                if self.feed.bulk and target.path == "/module/download/downfile.jsp":
+                if (self.feed.bulk or self.feed.current) and target.path == "/module/download/downfile.jsp":
                     is_excel = re.fullmatch(r"classid=0&filename=[\da-fA-F]{32}\.xlsx?", target.query)
-                if not is_excel or href in files:
+                is_word = self.feed.current and target.path.lower().endswith(".docx")
+                if not (is_excel or is_word) or href in files:
                     continue
-                if not re.search(
+                current_label = self.feed.current and re.search(
+                    r"岗位(?:情况表|汇总表|职责)|招聘计划|招聘.*简章|招聘公告附件", label
+                )
+                if not current_label and not re.search(
                     r"岗位(?:信息|需求|计划|表|及要求|明细|和?条件|）目录|一览表)|管培生招聘岗位|"
-                    r"招聘计划表|招考简章|招录职位表|招聘职位表|公务员.*职位表", label
+                    r"招聘计划表|招考简章|招录职位表|招聘职位表|职位及要求表|公务员.*职位表", label
                 ):
                     continue
                 if len(files) >= 6:
@@ -403,9 +538,9 @@ class OfficialJobs:
                 data = await self._read(href, remaining)
                 remaining -= len(data)
                 files[href] = {"label": label, "data": base64.b64encode(data).decode("ascii")}
-            if not files:
-                raise UnsupportedNotice(f"未找到支持的 Excel 岗位表：{title}")
-        snapshot = {"title": title, "published": _meta(page, "PubDate"), "text": text, "files": files}
+            if not files and self.key != "shanghai_hiring":
+                raise UnsupportedNotice(f"未找到支持的岗位表：{title}")
+        snapshot = {"title": title, "published": published, "text": text, "files": files}
         if self.key == "fujian_talent":
             snapshot["tables"] = [table.html for table in main.css("table")]
         return RawPayload(
@@ -421,30 +556,47 @@ class OfficialJobs:
                      if doc["published"] else None)
         year_match = re.search(r"(20\d{2})[年届]", title)
         year = int(year_match[1]) if year_match else published.year if published else None
-        start, end = _window(text, published)
+        start, end = (_rolling_window if self.rolling else _window)(text, published)
         positions = []
         if self.key == "chengtong_hq":
             positions = parse_chengtong(text, self.feed.organization)
-        elif self.key == "fujian_talent":
+        elif self.key == "fujian_talent" and doc["tables"]:
             positions = parse_notice_tables(doc["tables"], title)
-        for file in doc["files"].values():
+        elif self.key == "shanghai_hiring" and not doc["files"]:
+            positions = parse_shanghai_text(text, title)
+        for href, file in doc["files"].items():
             try:
                 data = base64.b64decode(file["data"])
-                if self.feed.bulk:
+                if self.feed.current or self.key == "fujian_talent":
+                    is_word = urlsplit(href).path.lower().endswith(".docx")
+                    positions.extend(parse_current_book(self.key, data, title, self.feed.region, is_word))
+                elif self.feed.bulk:
                     positions.extend(parse_bulk_book(self.key, data, self.feed.region, file["label"]))
                 else:
                     positions.extend(parse_book(self.key, data, self.feed.region, file["label"]))
             except (BadZipFile, InvalidFileException, XLRDError, KeyError) as exc:
-                raise ValueError(f"无法读取 Excel 附件：{file['label'][:100]}") from exc
+                raise ValueError(f"无法读取岗位表附件：{file['label'][:100]}") from exc
         if not positions or len({p.source_position_id for p in positions}) != len(positions):
             raise ValueError("岗位为空或岗位标识重复，未写入该公告")
         batch = (f"{self.key}-{year}" if self.feed.category == RecruitmentType.CIVIL_SERVICE_PROVINCE
                  else f"{self.key}-{payload.source_item_id}")
+        status = RecruitmentStatus.UNKNOWN
+        if doc["files"] and "招满即止" in text:
+            for position in positions:
+                position.other_requirements = "；".join(filter(None, [
+                    position.other_requirements, "招满即止，请向单位核实剩余名额。",
+                ]))
+        if self.rolling and not start and _accepting(text, published, end, payload.fetched_at):
+            status = RecruitmentStatus.OPEN
+            for position in positions:
+                position.other_requirements = "；".join(filter(None, [
+                    position.other_requirements, "公告仅列报名截止时间，按投递说明推定正在受理，请向单位核实。",
+                ]))
         return ParsedRecruitment(
             source_item_id=payload.source_item_id, source_batch_id=batch, title=title,
             organization_name=self.feed.organization, organization_type=self.feed.category.value,
             recruitment_type=self.feed.category, source_url=payload.source_url,
             publish_at=published, year=year, application_start_at=start, application_end_at=end,
-            status=effective_status(RecruitmentStatus.UNKNOWN, start, end, datetime.now(UTC)),
+            status=effective_status(status, start, end, datetime.now(UTC)),
             positions=positions,
         )

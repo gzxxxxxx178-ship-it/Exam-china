@@ -13,6 +13,20 @@ from app.domain.enums import (
 from app.domain.status import APPLICATION_STATES
 
 
+def application_status_sql(now: datetime):
+    """Mirror effective_status for both filtering and source totals."""
+    start = RecruitmentBatch.application_start_at
+    end = RecruitmentBatch.application_end_at
+    status = RecruitmentBatch.status
+    return case(
+        (status.not_in(APPLICATION_STATES), status),
+        (end < now, RecruitmentStatus.CLOSED),
+        (start > now, RecruitmentStatus.UPCOMING),
+        (start.is_not(None) & end.is_not(None), RecruitmentStatus.OPEN),
+        else_=status,
+    )
+
+
 def _area_predicate(
     province_code: str | None,
     city_code: str | None,
@@ -120,18 +134,7 @@ def build_position_query(
         query = query.where(unrestricted if audience == "no_experience" else
                             (~unrestricted & work.not_in(["", "未注明", "未知", "—"])))
     if statuses:
-        # 与 effective_status 保持一致，在分页、统计之前按请求时间过滤。
-        now = now or datetime.now(UTC)
-        start = RecruitmentBatch.application_start_at
-        end = RecruitmentBatch.application_end_at
-        status = RecruitmentBatch.status
-        current = case(
-            (status.not_in(APPLICATION_STATES), status),
-            (end < now, RecruitmentStatus.CLOSED),
-            (start > now, RecruitmentStatus.UPCOMING),
-            (start.is_not(None) & end.is_not(None), RecruitmentStatus.OPEN),
-            else_=status,
-        )
+        current = application_status_sql(now or datetime.now(UTC))
         query = query.where(current.in_(statuses))
     if keyword and keyword.strip():
         term = keyword.strip()

@@ -84,6 +84,141 @@ sources:
     interval_minutes: 1440
     enabled: true
 
+  - key: liwan_teachers
+    name: 广州市荔湾区政府 · 事业编制教师招聘
+    category: PUBLIC_INSTITUTION
+    base_url: https://www.lw.gov.cn/ywdt/lwzp/
+    authority_level: CITY
+    province_code: "440000"
+    city_code: "440100"
+    adapter_key: liwan_teachers
+    crawl_policy:
+      access_note: 采集报名尚未截止的招聘公告及岗位表，专业对照表和补充条件请查阅原文。
+      max_items: 10
+      min_interval_seconds: 3
+    interval_minutes: 360
+    enabled: true
+
+  - key: dongguan_teachers
+    name: 东莞市教育局 · 事业编制教师招聘
+    category: PUBLIC_INSTITUTION
+    base_url: https://edu.dg.gov.cn/jyzx/gsgg/
+    authority_level: CITY
+    province_code: "440000"
+    city_code: "441900"
+    adapter_key: dongguan_teachers
+    crawl_policy:
+      access_note: 采集报名尚未截止的招聘公告及岗位表，专业对照表和补充条件请查阅原文。
+      max_items: 10
+      min_interval_seconds: 3
+    interval_minutes: 360
+    enabled: true
+
+  - key: qingdao_hiring
+    name: 青岛市人社局 · 事业单位招聘
+    category: PUBLIC_INSTITUTION
+    base_url: https://hrss.qingdao.gov.cn/ztzl_47/sydwzp_47/zpjz_47/
+    authority_level: CITY
+    province_code: "370000"
+    city_code: "370200"
+    adapter_key: qingdao_hiring
+    crawl_policy:
+      access_note: 采集报名尚未截止的招聘公告及岗位表，专业对照表和补充条件请查阅原文。
+      max_items: 10
+      min_interval_seconds: 3
+    interval_minutes: 360
+    enabled: true
+
+  - key: jiangsu_hiring
+    name: 江苏省人社厅 · 省属单位招聘
+    category: PUBLIC_INSTITUTION
+    base_url: https://jshrss.jiangsu.gov.cn/col/col78506/index.html
+    authority_level: PROVINCE
+    province_code: "320000"
+    city_code: null
+    adapter_key: jiangsu_hiring
+    crawl_policy:
+      access_note: 从官方栏目发现新公告，按报名时间筛选在招和即将报名岗位。
+      max_items: 12
+      min_interval_seconds: 3
+    interval_minutes: 360
+    enabled: true
+
+  - key: shanghai_hiring
+    name: 上海市人社局 · 事业单位招聘
+    category: PUBLIC_INSTITUTION
+    base_url: https://rsj.sh.gov.cn/tzpgg_17408/
+    authority_level: PROVINCE
+    province_code: "310000"
+    city_code: null
+    adapter_key: shanghai_hiring
+    crawl_policy:
+      access_note: 从官方栏目发现新公告，按报名时间筛选在招和即将报名岗位。
+      max_items: 18
+      min_interval_seconds: 3
+    interval_minutes: 360
+    enabled: true
+
+  - key: chongqing_soe
+    name: 重庆市国资委 · 国企招聘
+    category: SOE_LOCAL
+    base_url: https://gzw.cq.gov.cn/gqzp/index.html
+    authority_level: PROVINCE
+    province_code: "500000"
+    city_code: null
+    adapter_key: chongqing_soe
+    crawl_policy:
+      access_note: 从官方栏目发现新公告，按报名时间筛选在招和即将报名岗位。
+      max_items: 12
+      min_interval_seconds: 3
+    interval_minutes: 360
+    enabled: true
+
+  - key: gulou_soe
+    name: 福州市鼓楼区政府 · 国企招聘
+    category: SOE_LOCAL
+    base_url: https://www.gl.gov.cn/xjwz/zwgkml/zdlyxxgk/gyqy/gyqyzp/
+    authority_level: CITY
+    province_code: "350000"
+    city_code: "350100"
+    adapter_key: gulou_soe
+    crawl_policy:
+      access_note: 从官方栏目发现新公告，按报名时间筛选在招和即将报名岗位。
+      max_items: 10
+      min_interval_seconds: 3
+    interval_minutes: 360
+    enabled: true
+
+  - key: shantou_soe
+    name: 汕头市国资委 · 国企招聘
+    category: SOE_LOCAL
+    base_url: https://www.shantou.gov.cn/gzw/zwgk/tzgg/
+    authority_level: CITY
+    province_code: "440000"
+    city_code: "440500"
+    adapter_key: shantou_soe
+    crawl_policy:
+      access_note: 从官方栏目发现新公告，按报名时间筛选在招和即将报名岗位。
+      max_items: 10
+      min_interval_seconds: 3
+    interval_minutes: 360
+    enabled: true
+
+  - key: cscec_development
+    name: 中国建筑发展有限公司 · 社会招聘
+    category: SOE_CENTRAL
+    base_url: https://cscdc.cscec.com/rlzy/shzpp/
+    authority_level: ENTERPRISE
+    province_code: null
+    city_code: null
+    adapter_key: cscec_development
+    crawl_policy:
+      access_note: 从官方栏目发现新公告，按报名时间筛选在招和即将报名岗位。
+      max_items: 6
+      min_interval_seconds: 3
+    interval_minutes: 360
+    enabled: true
+
   - key: beijing_institution
     name: 北京市人社局 · 事业单位
     category: PUBLIC_INSTITUTION
@@ -93,8 +228,8 @@ sources:
     city_code: null
     adapter_key: beijing_institution
     crawl_policy:
-      access_note: 检查栏目最近五条公开招聘公告，采集含标准 Excel 岗位表的公告。
-      max_items: 5
+      access_note: 检查最近三页的公开招聘公告，采集含标准 Excel 岗位表的公告。
+      max_items: 36
       min_interval_seconds: 2
     interval_minutes: 360
     enabled: true
@@ -559,7 +694,7 @@ sources:
     adapter_key: fujian_talent
     crawl_policy:
       access_note: 高校、医院等高层次人才岗位。长期招聘可能提前招满，请向单位核实。
-      max_items: 15
+      max_items: 32
       min_interval_seconds: 3
     interval_minutes: 1440
     enabled: true

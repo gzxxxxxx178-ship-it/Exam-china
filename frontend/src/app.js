@@ -167,6 +167,10 @@ function setStatus(value){
   $('other-status').value=buttonMatched?'':status
   $('other-status').classList.toggle('selected',!buttonMatched)
 }
+function registrationCounts(feeds){
+  const total=field=>feeds.reduce((sum,s)=>sum+s[field],0).toLocaleString()
+  return '正在报名 '+total('open_count')+' · 即将报名 '+total('upcoming_count')
+}
 function renderCoverage(sources){
   const summary=$('coverage')
   const expanded=[...summary.children].map(d=>d.open)
@@ -184,7 +188,8 @@ function renderCoverage(sources){
     detail.open=!!expanded[index]
     const title=el('summary',name)
     title.append(el('strong',provinces.length+' 个地区'),el('small',count.toLocaleString()+' 个岗位'))
-    detail.append(title,el('small','官方 '+(count-directory).toLocaleString()+' · 第三方 '+directory.toLocaleString()),
+    detail.append(title,el('small',registrationCounts(feeds)),
+      el('small','官方 '+(count-directory).toLocaleString()+' · 第三方 '+directory.toLocaleString()),
       el('p',provinces.join('、')||'暂无可识别地区'))
     return detail
   }))
@@ -198,7 +203,7 @@ async function system(){
     const latest=runs.find(run=>run.source_id===s.id)
     const text=latest?.status==='RUNNING'?'采集中':({HEALTHY:'运行正常',UNKNOWN:'待验证',DEGRADED:'需要检查',PAUSED:'已暂停'})[s.health_status]
     head.append(el('strong',s.name),el('span',s.authority_level==='MANUAL'?'手工导入':s.enabled?text:'未启用','badge '+(s.enabled?s.health_status:'')))
-    const stats=[s.position_count.toLocaleString()+' 个岗位']
+    const stats=[s.position_count.toLocaleString()+' 个岗位',registrationCounts([s])]
     if(s.authority_level==='DIRECTORY')stats.push('第三方目录 · 待核实')
     if(s.provinces.length)stats.push(s.provinces.length+' 个地区')
     if(s.interval_minutes)stats.push(s.automatic?'每 '+s.interval_minutes/60+' 小时自动采集':'自动采集已关闭')

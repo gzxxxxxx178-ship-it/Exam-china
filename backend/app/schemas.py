@@ -188,6 +188,8 @@ class SourceCoverageOut(BaseModel):
     city_code: str | None
     enabled: bool
     position_count: int
+    open_count: int
+    upcoming_count: int
     provinces: list[str]
     interval_minutes: int | None
     automatic: bool

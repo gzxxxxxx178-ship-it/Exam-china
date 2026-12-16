@@ -18,13 +18,31 @@ uv run uvicorn app.main:app --reload
 
 ## 自动采集岗位
 
+### 正在报名和即将报名
+
+0.9 版新增下列 9 个官方栏目，默认每 6 小时从列表发现新公告。先读取报名时间，排除已截止和无法判断的公告，再下载 Excel 或 Word（.docx）岗位表。上海部分公告直接从正文的岗位及人数段落提取。栏目只处理符合标题和表格规则的公开信息，部分岗位的专业限制另见公告附件。
+
+| 官方栏目 | 来源键 | 每轮上限 |
+| --- | --- | --- |
+| [广州市荔湾区政府](https://www.lw.gov.cn/ywdt/lwzp/) | `liwan_teachers` | 10 份事业编制教师公告 |
+| [东莞市教育局](https://edu.dg.gov.cn/jyzx/gsgg/) | `dongguan_teachers` | 10 份事业编制教师公告 |
+| [青岛市人社局](https://hrss.qingdao.gov.cn/ztzl_47/sydwzp_47/zpjz_47/) | `qingdao_hiring` | 10 份事业单位招聘公告 |
+| [江苏省人社厅](https://jshrss.jiangsu.gov.cn/col/col78506/index.html) | `jiangsu_hiring` | 12 份省属院校招聘公告 |
+| [上海市人社局](https://rsj.sh.gov.cn/tzpgg_17408/) | `shanghai_hiring` | 18 份事业单位招聘公告 |
+| [重庆市国资委](https://gzw.cq.gov.cn/gqzp/index.html) | `chongqing_soe` | 12 份国企招聘公告 |
+| [福州市鼓楼区政府](https://www.gl.gov.cn/xjwz/zwgkml/zdlyxxgk/gyqy/gyqyzp/) | `gulou_soe` | 10 份国企招聘公告 |
+| [汕头市国资委](https://www.shantou.gov.cn/gzw/zwgk/tzgg/) | `shantou_soe` | 10 份国企招聘公告 |
+| [中国建筑发展有限公司](https://cscdc.cscec.com/rlzy/shzpp/) | `cscec_development` | 6 份社会招聘公告 |
+
+「系统状态」按类别和来源分别显示正在报名和即将报名的岗位数，统计与岗位查询使用同一套时间判断。每个职位计一条，报名按北京时间计算。只给截止时间的公告，须已发布且有投递说明，才推定正在受理。此时开始时间留空，岗位详情标注推定依据。招满即止的岗位可能提前关闭，投递前请核对原公告。
+
 ### 事业单位与国企批量采集
 
 0.8 版增加 24 个官方采集入口。点击「系统状态」的类别，可以分别查看官方和第三方岗位数量。统计按职位记录计算，一个职位可以招聘多人。岗位库包含已经截止的批次，查询在招岗位时请选择「正在报名」。
 
 | 定期检查的官方栏目 | 来源键 | 每轮上限 |
 | --- | --- | --- |
-| [福建省人社厅](https://rst.fujian.gov.cn/zw/ztzl/zxzt/sydwrczp/gccrczpfa/) | `fujian_talent` | 15 份高校、医院等高层次人才方案的正文表格 |
+| [福建省人社厅](https://rst.fujian.gov.cn/zw/ztzl/zxzt/sydwrczp/gccrczpfa/) | `fujian_talent` | 32 份高校、医院等高层次人才方案的正文表格或 Excel 附件 |
 | [江苏省人社厅](https://jshrss.jiangsu.gov.cn/col/col93343/index.html) | `jiangsu_institution` | 3 份省属事业单位统一招聘公告 |
 | [吉林省国资委](https://gzw.jl.gov.cn/gqdt/qyzp/) | `jilin_soe` | 3 份监管企业集中招聘公告，含社会招聘和毕业生岗位 |
 | [苏州市国资委](https://guozw.suzhou.gov.cn/gzw/ggl/list.shtml) | `suzhou_soe` | 3 份市属国企紧缺人才需求目录 |
@@ -46,7 +64,7 @@ uv run uvicorn app.main:app --reload
 | [湖南红星网](https://www.hxw.gov.cn/) | `hunan_exam` | 24 小时 | 首页考试录用公务员专题的招录职位表 |
 | [南阳市政府](https://www.nanyang.gov.cn/2026/01-06/1369249.html) | `henan_exam_2026` | 7 天 | 河南省 2026 年考录公告的全省职位表 |
 | [华容区政府](https://www.hbhr.gov.cn/hrqxxgk/xxgkml/gwyzk/202601/t20260113_745973.html) | `hubei_exam_2026` | 7 天 | 湖北省 2026 年省市县乡招考职位表 |
-| [北京市人社局](https://rsj.beijing.gov.cn/xxgk/gkzp/) | `beijing_institution` | 6 小时 | 最近 5 条符合条件的公开招聘公告中的标准 Excel 岗位表 |
+| [北京市人社局](https://rsj.beijing.gov.cn/xxgk/gkzp/) | `beijing_institution` | 6 小时 | 最近 3 页最多 36 条公开招聘公告，翻页后只处理报名尚未截止的岗位表 |
 | [石家庄市国资委](https://gzw.sjz.gov.cn/) | `shijiazhuang_soe` | 12 小时 | 首页最多 3 条市属国企公开招聘公告，含多份岗位表 |
 | [中国诚通](https://www.cctgroup.com.cn/cctgroup/rlzy/rczp/index.html) | `chengtong_hq` | 12 小时 | 最多 2 条总部公开招聘公告中的岗位职责和任职资格 |
 

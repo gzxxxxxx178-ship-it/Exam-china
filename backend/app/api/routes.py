@@ -37,7 +37,7 @@ from app.schemas import (
     ProvinceOptionOut,
     SourceCoverageOut,
 )
-from app.services.positions import build_position_query, list_positions
+from app.services.positions import application_status_sql, build_position_query, list_positions
 from app.services.export import export_positions
 
 
@@ -351,10 +351,17 @@ def source_coverage(
     session: Annotated[Session, Depends(get_db)],
 ) -> list[SourceCoverageOut]:
     sources = list(session.scalars(select(SourceRegistry).order_by(SourceRegistry.key)))
-    counts = dict(session.execute(
-        select(RecruitmentBatch.source_id, func.count(Position.id))
-        .join(Position).group_by(RecruitmentBatch.source_id)
-    ).all())
+    current = application_status_sql(datetime.now(UTC))
+    counts = {
+        source_id: (total, opened, upcoming)
+        for source_id, total, opened, upcoming in session.execute(
+            select(
+                RecruitmentBatch.source_id, func.count(Position.id),
+                func.count(Position.id).filter(current == RecruitmentStatus.OPEN),
+                func.count(Position.id).filter(current == RecruitmentStatus.UPCOMING),
+            ).join(Position).group_by(RecruitmentBatch.source_id)
+        )
+    }
     regions = {}
     for source_id, name in session.execute(
         select(RecruitmentBatch.source_id, PositionLocation.province_name)
@@ -374,7 +381,9 @@ def source_coverage(
             province_code=source.province_code,
             city_code=source.city_code,
             enabled=source.enabled,
-            position_count=counts.get(source.id, 0),
+            position_count=counts.get(source.id, (0, 0, 0))[0],
+            open_count=counts.get(source.id, (0, 0, 0))[1],
+            upcoming_count=counts.get(source.id, (0, 0, 0))[2],
             provinces=regions.get(source.id, []),
             interval_minutes=source.interval_minutes if source.key in SCHEDULED else None,
             automatic=(get_settings().auto_collect and source.key in SCHEDULED and source.enabled

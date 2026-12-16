@@ -14,7 +14,7 @@ from app.config import Settings
 from app.crawlers.base import DiscoveredItem, ParsedRecruitment, RawPayload, SourceAccessBlockedError
 from app.crawlers.registry import create_adapter
 from app.crawlers.directory import DIRECTORIES, DirectoryJobs
-from app.crawlers.official_jobs import FEEDS, OfficialJobs, UnsupportedNotice
+from app.crawlers.official_jobs import FEEDS, OfficialJobs, OutsideWindow, UnsupportedNotice
 from app.db.models import (
     CrawlRun,
     ExamEvent,
@@ -285,6 +285,13 @@ async def run_source(
                     break
                 try:
                     payload = await adapter.fetch(item)
+                except OutsideWindow:
+                    continue
+                except httpx.TransportError as exc:
+                    if not isinstance(adapter, OfficialJobs) or not adapter.rolling:
+                        raise
+                    skipped.append(f"{item.title_hint}：{exc}")
+                    continue
                 except UnsupportedNotice as exc:
                     skipped.append(str(exc))
                     if not dry_run and isinstance(adapter, DirectoryJobs):
