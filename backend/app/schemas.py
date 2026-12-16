@@ -186,6 +186,9 @@ class SourceCoverageOut(BaseModel):
     province_code: str | None
     city_code: str | None
     enabled: bool
+    position_count: int
+    interval_minutes: int | None
+    automatic: bool
     access_note: str | None
     last_success_at: datetime | None
     health_status: SourceHealth

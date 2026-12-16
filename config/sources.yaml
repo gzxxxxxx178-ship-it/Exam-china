@@ -53,3 +53,78 @@ sources:
     interval_minutes: 1440
     enabled: false
     seed_health_status: PAUSED
+
+  - key: beijing_exam
+    name: 北京市公务员局 · 京考
+    category: CIVIL_SERVICE_PROVINCE
+    base_url: https://www.beijing.gov.cn/gongkai/rsxx/gwyzk/index.html
+    authority_level: PROVINCE
+    province_code: "110000"
+    city_code: null
+    adapter_key: beijing_exam
+    crawl_policy:
+      access_note: 读取最新年度考试录用公告的招考简章，含各类职位工作表。
+      max_items: 1
+      min_interval_seconds: 2
+    interval_minutes: 1440
+    enabled: true
+
+  - key: hunan_exam
+    name: 湖南红星网 · 省考
+    category: CIVIL_SERVICE_PROVINCE
+    base_url: https://www.hxw.gov.cn/
+    authority_level: PROVINCE
+    province_code: "430000"
+    city_code: null
+    adapter_key: hunan_exam
+    crawl_policy:
+      access_note: 读取首页考录专题的招录职位表。考区仅供参考，具体工作地点以单位为准。
+      max_items: 1
+      min_interval_seconds: 2
+    interval_minutes: 1440
+    enabled: true
+
+  - key: beijing_institution
+    name: 北京市人社局 · 事业单位
+    category: PUBLIC_INSTITUTION
+    base_url: https://rsj.beijing.gov.cn/xxgk/gkzp/
+    authority_level: PROVINCE
+    province_code: "110000"
+    city_code: null
+    adapter_key: beijing_institution
+    crawl_policy:
+      access_note: 检查栏目最近五条公开招聘公告，采集含标准 Excel 岗位表的公告。
+      max_items: 5
+      min_interval_seconds: 2
+    interval_minutes: 360
+    enabled: true
+
+  - key: shijiazhuang_soe
+    name: 石家庄市国资委 · 市属国企
+    category: SOE_LOCAL
+    base_url: https://gzw.sjz.gov.cn/
+    authority_level: CITY
+    province_code: "130000"
+    city_code: "130100"
+    adapter_key: shijiazhuang_soe
+    crawl_policy:
+      access_note: 采集首页市属国有企业公开招聘岗位信息表，含定向招聘附件。
+      max_items: 3
+      min_interval_seconds: 2
+    interval_minutes: 720
+    enabled: true
+
+  - key: chengtong_hq
+    name: 中国诚通 · 集团总部
+    category: SOE_CENTRAL
+    base_url: https://www.cctgroup.com.cn/cctgroup/rlzy/rczp/index.html
+    authority_level: ENTERPRISE
+    province_code: null
+    city_code: null
+    adapter_key: chengtong_hq
+    crawl_policy:
+      access_note: 采集官网总部公开招聘公告正文中的岗位职责和任职资格。
+      max_items: 2
+      min_interval_seconds: 2
+    interval_minutes: 720
+    enabled: true

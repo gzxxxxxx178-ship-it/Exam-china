@@ -12,6 +12,7 @@ from app.importers.national_exam_positions import import_national_exam_positions
 from app.importers.state_grid_pdf import import_state_grid_pdf
 from app.seeds import load_divisions, load_sources
 from app.services.ingestion import run_source
+from app.services.collection import collect_due
 
 
 def initialize_database() -> None:
@@ -27,6 +28,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="exam-finding")
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser("init-db", help="创建数据库并导入基础配置")
+    collect_parser = subparsers.add_parser("collect-due", help="检查并采集到期的官方岗位来源")
+    collect_parser.add_argument("--dry-run", action="store_true")
     run_parser = subparsers.add_parser("run-source", help="运行一个已启用的采集来源")
     run_parser.add_argument("source_key")
     run_parser.add_argument("--max-items", type=int, default=20)
@@ -47,6 +50,11 @@ def main() -> None:
     args = parser.parse_args()
     if args.command == "init-db":
         initialize_database()
+    elif args.command == "collect-due":
+        results = collect_due(SessionLocal, get_settings(), dry_run=args.dry_run)
+        print(json.dumps(results, ensure_ascii=False, indent=2))
+        if any("error" in row for row in results):
+            raise SystemExit(1)
     elif args.command == "run-source":
         with SessionLocal() as session:
             result = asyncio.run(

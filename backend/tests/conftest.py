@@ -6,7 +6,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.config import Settings
+from app.config import Settings, get_settings
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
@@ -39,7 +39,8 @@ def session(session_factory: sessionmaker[Session]) -> Iterator[Session]:
 
 
 @pytest.fixture
-def client(session_factory: sessionmaker[Session]) -> Iterator[TestClient]:
+def client(session_factory: sessionmaker[Session], monkeypatch) -> Iterator[TestClient]:
+    monkeypatch.setattr(get_settings(), "auto_collect", False)
     def override_get_db() -> Iterator[Session]:
         with session_factory() as db_session:
             yield db_session

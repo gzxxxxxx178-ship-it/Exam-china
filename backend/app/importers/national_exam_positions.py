@@ -197,7 +197,8 @@ def parse_location(
 ) -> ParsedLocation:
     provinces = provinces or {}
     cities = cities or {}
-    raw = _text(raw_text)
+    original = _text(raw_text)
+    raw = original.removesuffix("（招录范围）")
     if raw in {"全国", "全国范围", "全国各地"}:
         return ParsedLocation(
             raw, None, None, None, None, None, LocationPrecision.NATIONWIDE, 1.0
@@ -235,9 +236,9 @@ def parse_location(
 
     city = cities.get((province_name, city_name)) if city_name else None
     division = city or province
-    confidence = 1.0 if division or province_code else 0.8
+    confidence = 1.0 if raw == original and (division or province_code) else 0.8
     return ParsedLocation(
-        raw,
+        original,
         province_name,
         city_name,
         province_code,

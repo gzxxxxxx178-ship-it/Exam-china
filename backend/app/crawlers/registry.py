@@ -2,10 +2,13 @@ import httpx
 
 from app.crawlers.base import SourceAdapter
 from app.crawlers.national_exam import NationalCivilServiceAdapter
+from app.crawlers.official_jobs import FEEDS, OfficialJobs
 from app.crawlers.state_grid import StateGridAdapter
 
 
 def create_adapter(adapter_key: str, client: httpx.AsyncClient) -> SourceAdapter:
+    if adapter_key in FEEDS:
+        return OfficialJobs(client, adapter_key)
     adapters = {
         "national_exam": NationalCivilServiceAdapter,
         "state_grid": StateGridAdapter,

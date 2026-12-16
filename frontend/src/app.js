@@ -113,7 +113,7 @@ function empty() {
   const fresh=summary?.total===0 && !favorite
   box.append(icon(favorite?'star':fresh?'case':'search'),
     el('h2',favorite?'还没有收藏岗位':fresh?'还没有导入岗位':'没有找到符合条件的岗位'),
-    el('p',favorite?'在岗位列表或详情中点亮星标，就能在这里快速找到。':fresh?'可导入省考、事业单位、国企岗位表，或采集国考公告后导入招考简章。':'可以减少筛选条件，或尝试其他专业和地区。','muted'),
+    el('p',favorite?'在岗位列表或详情中点亮星标，就能在这里快速找到。':fresh?'可在「系统状态」查看自动采集进度，或手工导入岗位表。':'可以减少筛选条件，或尝试其他专业和地区。','muted'),
     button(favorite?'去查岗位':fresh?'导入岗位':'清空条件',favorite?()=>location.hash='positions':fresh?guide:()=>form.reset(),'primary'))
   return box
 }
@@ -163,23 +163,50 @@ function setStatus(value){
 }
 async function system(){
   const [sources,runs]=await Promise.all([request('sources/coverage'),request('crawl-runs')])
+  if(view!=='system')return
   $('sources').replaceChildren(...sources.map(s=>{
     const box=el('div',null,'record'), head=el('div',null,'bar')
-    const text=({HEALTHY:'运行正常',UNKNOWN:'待验证',DEGRADED:'需要检查',PAUSED:'已暂停'})[s.health_status]
+    const latest=runs.find(run=>run.source_id===s.id)
+    const text=latest?.status==='RUNNING'?'采集中':({HEALTHY:'运行正常',UNKNOWN:'待验证',DEGRADED:'需要检查',PAUSED:'已暂停'})[s.health_status]
     head.append(el('strong',s.name),el('span',s.authority_level==='MANUAL'?'手工导入':s.enabled?text:'未启用','badge '+(s.enabled?s.health_status:'')))
-    box.append(head,el('p',s.access_note||s.key),el('small',s.authority_level==='MANUAL'?'':'最近成功　'+(s.last_success_at?stamp(s.last_success_at):'暂无记录')))
+    const stats=[s.position_count.toLocaleString()+' 个岗位']
+    if(s.interval_minutes)stats.push(s.automatic?'每 '+s.interval_minutes/60+' 小时自动采集':'自动采集已关闭')
+    if(s.last_success_at)stats.push('最近成功 '+stamp(s.last_success_at))
+    box.append(head,el('p',s.access_note||s.key),el('small',stats.join(' · ')))
     return box
   }))
   $('runs').replaceChildren(...runs.map(r=>{
     const box=el('div',null,'record')
-    const text=({SUCCEEDED:'成功',FAILED:'失败',SKIPPED:'已跳过',RUNNING:'采集中'})[r.status]
+    const text=r.error_type==='PartialImport'?'部分导入':({SUCCEEDED:'成功',FAILED:'失败',SKIPPED:'已跳过',RUNNING:'采集中'})[r.status]
     const source=sources.find(s=>s.id===r.source_id)
     box.append(el('strong',stamp(r.started_at)+'　'+(source?.name||'来源 '+r.source_id)+' · '+text),
-      el('p','获取 '+r.fetched_count+'　解析 '+r.parsed_count+'　新增 '+r.new_count+'　更新 '+r.changed_count))
+      el('p','获取公告 '+r.fetched_count+'　解析 '+r.parsed_count+'　新增批次 '+r.new_count+'　更新批次 '+r.changed_count))
     if(r.error_message) box.append(el('p',r.error_message,'error'))
     return box
   }))
   if(!runs.length) $('runs').append(el('p','暂无采集记录','muted'))
+  if(!sources.some(s=>s.interval_minutes))$('sources').prepend(el('p','尚未载入自动采集来源。升级后请执行 uv run python -m app.cli init-db。','warning'))
+}
+// Poll only the local run log. Never trigger a remote crawl from the browser.
+let lastRun
+async function watchCollection(){
+  let delay=60000
+  try{
+    if(document.hidden)return
+    const [latest]=await request('crawl-runs?limit=1')
+    const running=latest?.status==='RUNNING' && Date.now()-Date.parse(latest.started_at)<3600000
+    $('collecting').hidden=!running
+    if(running || !summary?.total)delay=6000
+    const version=latest?latest.id+'-'+latest.status:''
+    if(lastRun!==undefined && version!==lastRun && !$('refresh').disabled){
+      if(view==='system' || !summary?.total || !running) await refresh()
+    }
+    lastRun=version
+  }catch{
+    // Normal page refresh handles database and connection errors.
+  }finally{
+    setTimeout(watchCollection,delay)
+  }
 }
 async function refresh() {
   error()
@@ -252,3 +279,4 @@ for(const [id,step] of [['previous',-1],['next',1]]) $(id).onclick=()=>{page+=st
 window.addEventListener('hashchange',navigate)
 window.addEventListener('pageshow',e=>{if(e.persisted) refresh()})
 navigate()
+watchCollection()

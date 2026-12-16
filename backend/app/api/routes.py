@@ -6,6 +6,9 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session, selectinload
 
+from app.config import get_settings
+from app.crawlers.official_jobs import FEEDS
+
 from app.db.models import (
     AdministrativeDivision,
     CrawlRun,
@@ -16,7 +19,7 @@ from app.db.models import (
     SourceRegistry,
 )
 from app.db.session import get_db
-from app.domain.enums import LocationType, RecruitmentStatus, RecruitmentType
+from app.domain.enums import LocationType, RecruitmentStatus, RecruitmentType, SourceHealth
 from app.domain.status import effective_status
 from app.schemas import (
     BatchDetailOut,
@@ -347,6 +350,10 @@ def source_coverage(
     session: Annotated[Session, Depends(get_db)],
 ) -> list[SourceCoverageOut]:
     sources = list(session.scalars(select(SourceRegistry).order_by(SourceRegistry.key)))
+    counts = dict(session.execute(
+        select(RecruitmentBatch.source_id, func.count(Position.id))
+        .join(Position).group_by(RecruitmentBatch.source_id)
+    ).all())
     return [
         SourceCoverageOut(
             id=source.id,
@@ -357,6 +364,10 @@ def source_coverage(
             province_code=source.province_code,
             city_code=source.city_code,
             enabled=source.enabled,
+            position_count=counts.get(source.id, 0),
+            interval_minutes=source.interval_minutes if source.key in FEEDS else None,
+            automatic=(get_settings().auto_collect and source.key in FEEDS and source.enabled
+                       and source.health_status != SourceHealth.PAUSED),
             access_note=source.crawl_policy.get("access_note"),
             last_success_at=source.last_success_at,
             health_status=source.health_status,

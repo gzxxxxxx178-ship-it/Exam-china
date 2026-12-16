@@ -7,15 +7,17 @@ from pathlib import Path
 
 import httpx
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.config import Settings
 from app.crawlers.base import DiscoveredItem, ParsedRecruitment, RawPayload, SourceAccessBlockedError
 from app.crawlers.registry import create_adapter
+from app.crawlers.official_jobs import OfficialJobs, UnsupportedNotice
 from app.db.models import (
     CrawlRun,
     ExamEvent,
     Organization,
+    Position,
     RawDocument,
     RecruitmentBatch,
     Revision,
@@ -23,6 +25,7 @@ from app.db.models import (
 )
 from app.domain.enums import CrawlStatus, RecruitmentStatus, SourceHealth
 from app.domain.status import APPLICATION_STATES, effective_status
+from app.importers.national_exam_positions import sync_positions
 
 
 STATUS_RANK = {
@@ -80,12 +83,13 @@ def _upsert_recruitment(
         session.add(organization)
         session.flush()
 
-    batch = session.scalar(
-        select(RecruitmentBatch).where(
-            RecruitmentBatch.source_id == source.id,
-            RecruitmentBatch.source_batch_id == parsed.source_batch_id,
-        )
+    query = select(RecruitmentBatch).where(
+        RecruitmentBatch.source_id == source.id,
+        RecruitmentBatch.source_batch_id == parsed.source_batch_id,
     )
+    if parsed.positions:
+        query = query.options(selectinload(RecruitmentBatch.positions).selectinload(Position.locations))
+    batch = session.scalar(query)
     now = datetime.now(UTC)
     created = batch is None
     changed = False
@@ -130,6 +134,19 @@ def _upsert_recruitment(
         if batch.status != status:
             batch.status = status
             changed = True
+
+    if parsed.positions:
+        rows = (
+            (p.model_dump(exclude={"work_locations"}),
+             p.work_locations[0].raw_text if p.work_locations else "未注明")
+            for p in parsed.positions
+        )
+        counts = sync_positions(session, batch, rows, dry_run=False)
+        if not created and (counts["inserted"] or counts["updated"]):
+            changed = True
+        batch.content_hash = content_hash
+        batch.title = parsed.title
+        batch.source_url = str(parsed.source_url)
 
     for parsed_event in parsed.events:
         event = session.scalar(
@@ -210,6 +227,10 @@ async def run_source(
         raise ValueError(f"来源不存在: {source_key}")
     if not source.enabled:
         raise ValueError(f"来源未启用: {source_key}")
+    if source.health_status == SourceHealth.PAUSED:
+        raise SourceAccessBlockedError(f"来源已暂停: {source_key}")
+    if max_items < 1:
+        raise ValueError("采集数量须为正整数")
 
     run = CrawlRun(
         source_id=source.id,
@@ -220,7 +241,8 @@ async def run_source(
         session.add(run)
         session.commit()
 
-    fetched = parsed_count = new_count = changed_count = 0
+    fetched = parsed_count = new_count = changed_count = positions = 0
+    skipped = []
     try:
         limits = httpx.Limits(max_connections=2, max_keepalive_connections=1)
         async with httpx.AsyncClient(
@@ -230,23 +252,38 @@ async def run_source(
             limits=limits,
         ) as client:
             adapter = create_adapter(source.adapter_key, client)
+            min_interval = float(source.crawl_policy.get("min_interval_seconds", 0))
+            if isinstance(adapter, OfficialJobs):
+                adapter.interval = min_interval
+                adapter.limit = settings.max_raw_document_bytes
+                min_interval = 0  # 适配器按每次 HTTP 请求限速，包括栏目和附件
             items = await adapter.discover()
             if item_filter:
                 items = list(filter(item_filter, items))
             items = items[:max_items]
             if not items:
                 raise ValueError("未发现可采集的公告，请检查来源页面和采集范围")
-            min_interval = float(source.crawl_policy.get("min_interval_seconds", 0))
             for index, item in enumerate(items):
-                payload = await adapter.fetch(item)
+                try:
+                    payload = await adapter.fetch(item)
+                except UnsupportedNotice as exc:
+                    skipped.append(str(exc))
+                    continue
                 fetched += 1
                 if len(payload.body) > settings.max_raw_document_bytes:
                     raise ValueError(
                         f"原始响应超过限制: {len(payload.body)} bytes > "
                         f"{settings.max_raw_document_bytes} bytes"
                     )
-                parsed = await adapter.parse(payload)
+                try:
+                    parsed = await adapter.parse(payload)
+                except ValueError as exc:
+                    if not isinstance(adapter, OfficialJobs):
+                        raise
+                    skipped.append(f"{item.title_hint}：{exc}")
+                    continue
                 parsed_count += 1
+                positions += len(parsed.positions)
                 if dry_run:
                     if index < len(items) - 1 and min_interval > 0:
                         await asyncio.sleep(min_interval)
@@ -268,7 +305,7 @@ async def run_source(
                             RecruitmentBatch.source_batch_id == parsed.source_batch_id,
                         )
                     )
-                    if batch is not None:
+                    if batch is not None and (not parsed.positions or batch.content_hash == digest):
                         status = effective_status(
                             batch.status, batch.application_start_at, batch.application_end_at,
                             datetime.now(UTC),
@@ -277,9 +314,9 @@ async def run_source(
                             batch.status = status
                             session.commit()
                             changed_count += 1
-                    if index < len(items) - 1 and min_interval > 0:
-                        await asyncio.sleep(min_interval)
-                    continue
+                        if index < len(items) - 1 and min_interval > 0:
+                            await asyncio.sleep(min_interval)
+                        continue
                 raw = existing_raw or RawDocument(
                     source_id=source.id,
                     source_url=str(payload.source_url),
@@ -302,21 +339,28 @@ async def run_source(
                 changed_count += int(changed)
                 if index < len(items) - 1 and min_interval > 0:
                     await asyncio.sleep(min_interval)
+        if skipped and not parsed_count:
+            raise ValueError("；".join(skipped)[:1500])
         if not dry_run:
             run.status = CrawlStatus.SUCCEEDED
+            if skipped:
+                run.error_type = "PartialImport"
+                run.error_message = "部分公告已跳过：" + "；".join(skipped)[:1500]
             run.finished_at = datetime.now(UTC)
             run.fetched_count = fetched
             run.parsed_count = parsed_count
             run.new_count = new_count
             run.changed_count = changed_count
             source.last_success_at = run.finished_at
-            source.health_status = SourceHealth.HEALTHY
+            source.health_status = SourceHealth.DEGRADED if skipped else SourceHealth.HEALTHY
             session.commit()
         return {
             "source": source_key,
             "dry_run": dry_run,
             "fetched": fetched,
             "parsed": parsed_count,
+            "positions": positions,
+            "skipped": len(skipped),
             "new": new_count,
             "changed": changed_count,
         }

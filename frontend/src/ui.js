@@ -59,7 +59,11 @@ export async function request(path,options) {
   return res.json()
 }
 const clock = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short',hour12:false})
-export const stamp = value => value != null ? clock.format(new Date(value)) : '未公布'
+export const stamp = value => {
+  if(value==null)return '未公布'
+  const text=clock.format(new Date(value))
+  return typeof value==='string' && value.includes(':59.999999')?text.slice(0,10):text
+}
 export const today = () => stamp(Date.now()).slice(0,10)
 export function error(reason) {
   $('error').hidden=!reason

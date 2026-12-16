@@ -14,7 +14,28 @@ uv run uvicorn app.main:app --reload
 
 打开 <http://127.0.0.1:8000> 使用岗位查询页面；<http://127.0.0.1:8000/docs> 是接口文档。
 
-首次使用请点击「导入岗位」。可以下载通用 Excel 模板填写岗位，也可以选择国考 XLS 或江西科晨单页 PDF。页面先预览差异，确认后才写入岗位库。详见[文件要求和更新规则](docs/README.md#导入岗位)。应用按单机单进程设计，没有账号鉴权，请只在本机运行。
+服务启动后默认自动采集下列官方栏目。首次使用或升级请先执行上面的 `init-db`，载入新增来源。查看「系统状态」可了解当前进度和来源覆盖。应用按单机单进程设计，没有账号鉴权，请只在本机运行。
+
+## 自动采集岗位
+
+| 官方栏目 | 命令行来源键 | 间隔 | 每轮范围 |
+| --- | --- | --- | --- |
+| [北京市公务员招考](https://www.beijing.gov.cn/gongkai/rsxx/gwyzk/index.html) | `beijing_exam` | 24 小时 | 最新年度招考简章，含各类职位表 |
+| [湖南红星网](https://www.hxw.gov.cn/) | `hunan_exam` | 24 小时 | 首页考试录用公务员专题的招录职位表 |
+| [北京市人社局](https://rsj.beijing.gov.cn/xxgk/gkzp/) | `beijing_institution` | 6 小时 | 最近 5 条符合条件的公开招聘公告中的标准 Excel 岗位表 |
+| [石家庄市国资委](https://gzw.sjz.gov.cn/) | `shijiazhuang_soe` | 12 小时 | 首页最多 3 条市属国企公开招聘公告，含多份岗位表 |
+| [中国诚通](https://www.cctgroup.com.cn/cctgroup/rlzy/rczp/index.html) | `chengtong_hq` | 12 小时 | 最多 2 条总部公开招聘公告中的岗位职责和任职资格 |
+
+后台每分钟检查一次到期来源，按顺序采集。最近一次尝试的时间保存在数据库中，重启后仍按间隔执行。关闭服务后自动采集停止。若需关闭后台联网，在项目根目录 `.env` 中设置 `EXAM_FINDING_AUTO_COLLECT=false` 并重启。可在 [来源配置](config/sources.yaml) 修改 `enabled`、`interval_minutes` 和 `crawl_policy.max_items` 后重新执行 `init-db`。
+
+也可在服务关闭时运行以下命令。第一条检查到期来源，第二条只读试跑指定来源，不写入岗位或采集日志。
+
+```bash
+uv run python -m app.cli collect-due
+uv run python -m app.cli run-source beijing_institution --max-items 2 --dry-run
+```
+
+采集器检查 robots.txt，限制请求频率、域名和附件大小。遇到访问校验或拒绝访问会暂停相应来源。其他来源继续运行。成功解析的公告及其附件在原文目录保存为 JSON 快照。采集范围受栏目、公告格式和附件可用性限制，不保证全国或全部历史批次覆盖。可用「导入岗位」补充其他来源，详见[使用指南](docs/README.md#导入岗位)。
 
 ## 当前接口
 
@@ -41,7 +62,7 @@ uv run uvicorn app.main:app --reload
 
 当前关键词查询是字段级匹配；中文二元词 FTS5 索引将在真实岗位解析流程接入后建立，避免先生成与最终规范化字段不一致的索引。
 
-## M1 采集
+## 国考主公告与职位表
 
 先初始化配置，再进行只读试跑：
 

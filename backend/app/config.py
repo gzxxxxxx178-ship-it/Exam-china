@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     raw_data_path: Path = PROJECT_ROOT / "data" / "raw"
     crawler_user_agent: str = "ExamFinding/0.1 (personal research; low frequency)"
     max_raw_document_bytes: int = 10 * 1024 * 1024
+    auto_collect: bool = True
 
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",

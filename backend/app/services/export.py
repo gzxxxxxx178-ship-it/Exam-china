@@ -71,7 +71,11 @@ def export_positions(items: Iterable[Position], now: datetime) -> Iterator[bytes
             else:
                 cell.value = value
             if isinstance(value, datetime):
-                cell.number_format = "yyyy-mm-dd hh:mm"
+                if value.microsecond == 999999:
+                    cell.value = value.date()
+                    cell.number_format = "yyyy-mm-dd"
+                else:
+                    cell.number_format = "yyyy-mm-dd hh:mm"
             cell.alignment = alignment
             row.append(cell)
         sheet.append(row)

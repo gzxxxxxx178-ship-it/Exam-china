@@ -46,6 +46,15 @@ class ParsedLocation(BaseModel):
 class ParsedPosition(BaseModel):
     source_position_id: str | None = None
     position_code: str | None = None
+    employer_name: str | None = None
+    description: str | None = None
+    contact_phone: str | None = None
+    exam_category: str | None = None
+    position_attribute: str | None = None
+    institution_nature: str | None = None
+    institution_level: str | None = None
+    professional_test_required: str | None = None
+    interview_ratio: str | None = None
     title: str = Field(min_length=1)
     department: str | None = None
     headcount: int | None = Field(default=None, ge=0)

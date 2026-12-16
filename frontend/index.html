@@ -27,6 +27,7 @@
         <button id="refresh"><span data-icon="refresh"></span>刷新数据</button>
       </div>
     </header>
+    <a id="collecting" href="#system" hidden role="status">正在采集岗位，查看进度</a>
     <p id="error" class="error" role="alert" hidden></p>
     <div class="bar titlebar">
       <h1 id="title">岗位查询</h1>
@@ -87,7 +88,10 @@
       </div>
     </div>
     <div id="system" hidden>
-      <section class="panel"><div class="bar"><h2>数据来源</h2><span id="inventory"></span></div><div id="sources"></div></section>
+      <section class="panel"><div class="bar"><h2>数据来源</h2><span id="inventory"></span></div>
+        <p class="muted">服务运行期间按来源定时采集。覆盖范围以各栏目为准，招录地区与实际工作地点可能不同。</p>
+        <div id="sources"></div>
+      </section>
       <section class="panel"><h2>最近采集</h2><div id="runs"></div></section>
     </div>
   </main>

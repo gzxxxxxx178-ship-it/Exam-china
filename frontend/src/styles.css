@@ -38,6 +38,7 @@ nav b{margin-left:auto;font-size:12px;padding:0 6px;background:#eff4fc;border-ra
 main{width:100%;max-width:1280px;margin:0 auto;padding:26px clamp(18px,3.5vw,54px) 44px;min-width:0}
 header,.bar{justify-content:space-between;gap:12px}
 header{margin-bottom:24px}
+#collecting{display:block;margin-bottom:16px;padding:10px 14px;border-radius:10px;background:var(--selected);color:var(--blue);font-size:14px}
 .state{color:var(--muted);font-size:14px}
 .state i{width:8px;height:8px;border-radius:50%;background:#16a376;box-shadow:0 0 0 4px #d2f4eb}
 .state small{padding-left:6px}

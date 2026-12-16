@@ -360,7 +360,7 @@ UPCOMING → OPEN → CLOSED → EXAM → INTERVIEW → RESULT → FINISHED
 
 ## 12. 项目目录
 
-当前实现沿用 FastAPI、SQLAlchemy、SQLite 和原生网页。上文涉及的订阅、自动调度和全国来源覆盖仍属于规划。已上线的本地功能和接口以 [使用指南](../docs/README.md) 为准。
+当前实现沿用 FastAPI、SQLAlchemy、SQLite 和原生网页。单进程服务启动时运行后台调度，按来源间隔串行采集，覆盖范围见[自动采集岗位](../README.md#自动采集岗位)。订阅和全国来源覆盖仍属于规划。已上线的本地功能和接口以 [使用指南](../docs/README.md) 为准。
 
 ```text
 exam/
