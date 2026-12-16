@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 import hashlib
 import re
 import shutil
@@ -286,14 +287,16 @@ def _different(position: Position, values: dict[str, object]) -> bool:
     return any(getattr(position, key) != value for key, value in values.items())
 
 
-def _store_source_file(
+def store_workbook(
     session: Session,
     settings: Settings,
     source: SourceRegistry,
     path: Path,
     digest: str,
+    version: str,
+    content_type: str,
 ) -> RawDocument:
-    canonical_url = f"local-import://{SOURCE_KEY}/{path.name}"
+    canonical_url = f"local-import://{source.key}/{path.name}"
     existing = session.scalar(
         select(RawDocument).where(
             RawDocument.source_id == source.id,
@@ -303,7 +306,7 @@ def _store_source_file(
     )
     if existing:
         return existing
-    target_dir = settings.raw_data_path / SOURCE_KEY / "imports"
+    target_dir = settings.raw_data_path / source.key / "imports"
     target_dir.mkdir(parents=True, exist_ok=True)
     target = target_dir / f"{digest[:16]}-{path.name}"
     if not target.exists():
@@ -314,10 +317,10 @@ def _store_source_file(
         canonical_url=canonical_url,
         fetched_at=datetime.now(UTC),
         http_status=200,
-        content_type="application/vnd.ms-excel",
+        content_type=content_type,
         content_hash=digest,
         storage_path=str(target.relative_to(settings.raw_data_path.parent)),
-        parser_version=PARSER_VERSION,
+        parser_version=version,
         parse_status="PARSED",
     )
     session.add(raw)
@@ -337,6 +340,8 @@ def import_national_exam_positions(
         raise FileNotFoundError(path)
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     parsed = parse_workbook(path)
+    if not parsed.rows:
+        raise ValueError("职位表中没有可导入的岗位")
     source = session.scalar(select(SourceRegistry).where(SourceRegistry.key == SOURCE_KEY))
     if source is None:
         raise ValueError("请先运行 init-db，来源 national_civil_service 尚未初始化")
@@ -367,17 +372,42 @@ def import_national_exam_positions(
     if parsed.year is not None and batch.year != parsed.year:
         raise ValueError(f"文件年度 {parsed.year} 与数据库批次年度 {batch.year} 不符。{hint}")
 
+    if not dry_run:
+        store_workbook(session, settings, source, path, digest, PARSER_VERSION, "application/vnd.ms-excel")
+    counts = sync_positions(
+        session, batch, ((_position_values(row), row["工作地点"]) for row in parsed.rows), dry_run
+    )
+    if not dry_run:
+        session.commit()
+    return {
+        "source": SOURCE_KEY, "batch_source_id": batch_source_id,
+        "title": batch.title, "year": batch.year, "dry_run": dry_run, "sha256": digest,
+        "sheets": parsed.sheet_counts, "positions": len(parsed.rows),
+        "headcount": parsed.headcount, **counts,
+    }
+
+
+def sync_positions(
+    session: Session,
+    batch: RecruitmentBatch | None,
+    rows: Iterable[tuple[dict, str]],
+    dry_run: bool,
+) -> dict:
+    """Compare and optionally apply rows for a single batch without changing favorites."""
     provinces, cities = _division_indexes(session)
-    existing = {item.source_position_id: item for item in batch.positions}
+    existing = {item.source_position_id: item for item in batch.positions} if batch else {}
     inserted = updated = unchanged = 0
     unmatched_locations: set[str] = set()
-    if not dry_run:
-        _store_source_file(session, settings, source, path, digest)
+    samples = []
 
-    for row in parsed.rows:
-        source_position_id = row["_source_position_id"]
-        values = _position_values(row)
-        location = parse_location(row["工作地点"], provinces, cities)
+    for values, address in rows:
+        if len(samples) < 3:
+            samples.append({
+                "code": values["position_code"], "title": values["title"],
+                "employer": values["employer_name"], "address": address,
+            })
+        source_position_id = values["source_position_id"]
+        location = parse_location(address, provinces, cities)
         if location.precision == LocationPrecision.UNKNOWN:
             unmatched_locations.add(location.raw_text)
         position = existing.get(source_position_id)
@@ -435,20 +465,11 @@ def import_national_exam_positions(
         else:
             unchanged += 1
 
-    result = {
-        "source": SOURCE_KEY,
-        "batch_source_id": batch_source_id,
-        "dry_run": dry_run,
-        "sha256": digest,
-        "sheets": parsed.sheet_counts,
-        "positions": len(parsed.rows),
-        "headcount": parsed.headcount,
+    return {
         "inserted": inserted,
         "updated": updated,
         "unchanged": unchanged,
+        "samples": samples,
         "unmatched_location_count": len(unmatched_locations),
         "unmatched_location_samples": sorted(unmatched_locations)[:20],
     }
-    if not dry_run:
-        session.commit()
-    return result

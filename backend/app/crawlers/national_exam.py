@@ -120,6 +120,11 @@ def _exam_start(text: str, label: str) -> datetime | None:
     return datetime(**values, tzinfo=CHINA_TZ)
 
 
+def is_primary_announcement(item: DiscoveredItem) -> bool:
+    title = (item.title_hint or "").strip()
+    return bool(re.search(r"\d{4}年度考试录用公务员公告$", title) and "补充" not in title)
+
+
 class NationalCivilServiceAdapter:
     key = "national_civil_service"
     parser_version = "national-exam-json-v3"
@@ -188,13 +193,8 @@ class NationalCivilServiceAdapter:
                     cursor=str(published_millis) if published_millis else None,
                 )
         def priority(item: DiscoveredItem) -> tuple[int, float]:
-            title = item.title_hint or ""
-            is_primary = bool(
-                re.search(r"\d{4}年度考试录用公务员公告$", title)
-                and "补充" not in title
-            )
             published = item.published_at_hint or datetime.min.replace(tzinfo=UTC)
-            return (0 if is_primary else 1, -float(published.toordinal()))
+            return (0 if is_primary_announcement(item) else 1, -float(published.toordinal()))
 
         return sorted(items.values(), key=priority)
 

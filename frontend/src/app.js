@@ -1,21 +1,17 @@
 import {$, button, categories, el, error, icon, link, notify, request, showDialog, stamp, statuses} from './ui.js'
 import {loadCalendar} from './calendar.js'
+import {openImport} from './imports.js'
 
 const form=$('filters')
 let view, page=1, status='', summary, regions=[], lastQuery='', currentRequest=0, regionRequest=0
 let searchTimer
 const place = job => job.locations.filter(l=>l.location_type==='WORK_LOCATION').map(l=>l.raw_text).join('、') || '未注明'
 function guide() {
-  const nodes=[el('p','在项目根目录打开 PowerShell，依次执行以下命令。请把文件路径替换为你下载的官方文件。')]
-  for (const [label,cmd] of [
-    ['1. 初始化数据库并采集国考公告','init-db'],
-    ['公告会创建批次，岗位需另外导入。','run-source national_civil_service --max-items 1'],
-    ['2. 手工下载同年度招考简章并试跑','import-national-exam "D:\\下载\\2027年度招考简章.xls" --dry-run'],
-    ['3. 核对年度、岗位数和招录人数，确认后写入','import-national-exam "D:\\下载\\2027年度招考简章.xls"'],
-    ['也可以单独导入江西科晨单页招聘需求 PDF','import-state-grid-pdf "D:\\下载\\招聘需求.pdf"']
-  ]) nodes.push(el('h3',label),el('pre','.\\.venv\\Scripts\\python.exe -m app.cli '+cmd))
-  nodes.push(el('p','导入后点击右上角「刷新数据」。文件没有年度时，按提示加上 --batch-source-id 指定对应批次。','muted'))
-  showDialog('导入岗位',...nodes)
+  openImport(async()=>{
+    if(view!=='positions') location.hash='positions'
+    form.reset()
+    await inventory().catch(error)
+  })
 }
 function populate(select,options) {
   const prev=select.value
@@ -69,7 +65,7 @@ async function details(id) {
   try {
     const j=await request('positions/'+id)
     const actions=el('div',null,'row')
-    actions.append(savedButton(j),link('查看官方公告 ↗',j.announcement_url || j.source_url))
+    actions.append(savedButton(j),link(j.user_provided?'查看导入来源 ↗':'查看官方公告 ↗',j.announcement_url || j.source_url))
     const content=[el('p',j.batch_title,'muted'),actions]
     for(const [heading,fields] of [
       ['岗位信息',{'招录单位':j.employer_name||j.organization_name,'用人司局':j.department,'职位代码':j.position_code,'招录人数':j.headcount,
@@ -117,8 +113,8 @@ function empty() {
   const fresh=summary?.total===0 && !favorite
   box.append(icon(favorite?'star':fresh?'case':'search'),
     el('h2',favorite?'还没有收藏岗位':fresh?'还没有导入岗位':'没有找到符合条件的岗位'),
-    el('p',favorite?'在岗位列表或详情中点亮星标，就能在这里快速找到。':fresh?'先采集招聘公告，再导入官方职位表，即可按条件查找岗位。':'可以减少筛选条件，或尝试其他专业和地区。','muted'),
-    button(favorite?'去查岗位':fresh?'查看导入步骤':'清空条件',favorite?()=>location.hash='positions':fresh?guide:()=>form.reset(),'primary'))
+    el('p',favorite?'在岗位列表或详情中点亮星标，就能在这里快速找到。':fresh?'可导入省考、事业单位、国企岗位表，或采集国考公告后导入招考简章。':'可以减少筛选条件，或尝试其他专业和地区。','muted'),
+    button(favorite?'去查岗位':fresh?'导入岗位':'清空条件',favorite?()=>location.hash='positions':fresh?guide:()=>form.reset(),'primary'))
   return box
 }
 function query(){
@@ -170,8 +166,8 @@ async function system(){
   $('sources').replaceChildren(...sources.map(s=>{
     const box=el('div',null,'record'), head=el('div',null,'bar')
     const text=({HEALTHY:'运行正常',UNKNOWN:'待验证',DEGRADED:'需要检查',PAUSED:'已暂停'})[s.health_status]
-    head.append(el('strong',s.name),el('span',s.enabled?text:'未启用','badge '+(s.enabled?s.health_status:'')))
-    box.append(head,el('p',s.access_note||s.key),el('small','最近成功　'+(s.last_success_at?stamp(s.last_success_at):'暂无记录')))
+    head.append(el('strong',s.name),el('span',s.authority_level==='MANUAL'?'手工导入':s.enabled?text:'未启用','badge '+(s.enabled?s.health_status:'')))
+    box.append(head,el('p',s.access_note||s.key),el('small',s.authority_level==='MANUAL'?'':'最近成功　'+(s.last_success_at?stamp(s.last_success_at):'暂无记录')))
     return box
   }))
   $('runs').replaceChildren(...runs.map(r=>{

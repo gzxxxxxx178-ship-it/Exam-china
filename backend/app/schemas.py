@@ -98,6 +98,7 @@ class PositionPage(BaseModel):
 
 
 class PositionDetailOut(PositionOut):
+    user_provided: bool
     description: str | None
     institution_nature: str | None
     institution_level: str | None

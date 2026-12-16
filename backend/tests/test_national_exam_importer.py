@@ -4,9 +4,11 @@ import pytest
 import xlwt
 from sqlalchemy import select
 
+from app.config import get_settings
 from app.db.models import Organization, Position, RawDocument, RecruitmentBatch, SourceRegistry
 from app.domain.enums import LocationPrecision, RecruitmentStatus, RecruitmentType
 from app.importers.national_exam_positions import import_national_exam_positions, parse_location
+from app.main import app
 
 
 def test_parse_province_city_county_location() -> None:
@@ -63,6 +65,24 @@ def national_batches(session, settings):
             first_seen_at=datetime.now(UTC), last_seen_at=datetime.now(UTC),
         ))
     session.commit()
+
+
+@pytest.mark.usefixtures("national_batches")
+def test_web_import_year_selection(client, settings, session, tmp_path, monkeypatch):
+    monkeypatch.setitem(app.dependency_overrides, get_settings, lambda: settings)
+    path = tmp_path / "2027年国考.xls"
+    write_xls(path)
+    files = {"file": (path.name, path.read_bytes())}
+    mismatch = client.post("/api/imports/preview", files=files, data={
+        "options": '{"batch_source_id": "national-civil-service-2026"}',
+    })
+    assert mismatch.status_code == 422
+    preview = client.post("/api/imports/preview", files=files).json()
+    assert preview["samples"][0]["code"] == "00123"
+    assert session.scalar(select(Position)) is None
+    result = client.post("/api/imports/confirm", files=files, data={"token": preview["token"]})
+    assert result.json()["inserted"] == 1
+    assert session.scalars(select(Position)).one().batch.year == 2027
 
 
 @pytest.mark.usefixtures("national_batches")

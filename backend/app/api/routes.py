@@ -200,6 +200,7 @@ def position_detail(position_id: int, session: Annotated[Session, Depends(get_db
     return PositionDetailOut(
         **_position_data(item, datetime.now(UTC)), audience_type=item.batch.audience_type,
         announcement_url=announcement,
+        user_provided=item.batch.source_batch_id.startswith("manual-"),
     )
 
 

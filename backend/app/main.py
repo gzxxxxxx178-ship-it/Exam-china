@@ -3,11 +3,13 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import router
+from app.api.imports import router as import_router
 from app.config import PROJECT_ROOT, get_settings
 
 
-app = FastAPI(title=get_settings().app_name, version="0.4.0")
+app = FastAPI(title=get_settings().app_name, version="0.5.0")
 app.include_router(router)
+app.include_router(import_router)
 frontend = PROJECT_ROOT / "frontend"
 app.mount("/static", StaticFiles(directory=frontend / "src"), name="static")
 

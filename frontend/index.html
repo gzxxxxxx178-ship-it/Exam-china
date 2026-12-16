@@ -31,7 +31,7 @@
     <div class="bar titlebar">
       <h1 id="title">岗位查询</h1>
       <div class="row" id="job-actions">
-        <button id="guide"><span data-icon="help"></span>导入说明</button>
+        <button id="guide"><span data-icon="upload"></span>导入岗位</button>
         <button id="export" disabled><span data-icon="download"></span>导出 Excel</button>
       </div>
     </div>
@@ -92,6 +92,49 @@
     </div>
   </main>
 </div>
+<template id="import-template">
+  <form id="import-form">
+    <fieldset>
+      <label>文件类型
+        <select name="format">
+          <option value="xlsx">通用岗位表 · Excel (.xlsx)</option>
+          <option value="xls">国考招考简章 (.xls)</option>
+          <option value="pdf">江西科晨单页招聘需求 (.pdf)</option>
+        </select>
+      </label>
+      <div id="manual">
+        <div class="import-tip">
+          <a href="/api/imports/template" download>下载 Excel 模板 ↓</a>
+          <p>每个文件一个工作表。首行保留列名，前四列必填。职位代码请用文本格式，工作地点请写完整省市名。</p>
+        </div>
+        <div class="fields">
+          <label>招聘类别<select name="category"></select></label>
+          <label>招聘年度<input type="number" name="year" min="2000" max="2200" required></label>
+          <label class="span">批次名称<input name="title" required maxlength="200" placeholder="例如：济南市市属事业单位公开招聘（第一批）"></label>
+          <label class="span">公告链接（选填）<input name="url" type="url" placeholder="https://"></label>
+          <label>报名开始（选填）<input type="datetime-local" name="start"></label>
+          <label>报名截止（选填）<input type="datetime-local" name="end"></label>
+        </div>
+        <p class="muted">按北京时间填写。类别、年度和批次名称相同时，按职位代码更新已有岗位，保留收藏。</p>
+      </div>
+      <div id="national" hidden>
+        <div class="import-tip">
+          <p>先同步官网最新主公告创建年度批次，再选择手工下载的官方 XLS 简章。同步公告不会下载职位表。</p>
+          <button type="button" id="sync">同步国考主公告</button>
+          <p id="sync-result" role="status"></p>
+        </div>
+        <label>对应国考批次<select name="batch_source_id"></select></label>
+      </div>
+      <p id="grid-tip" class="import-tip" hidden>仅支持江西科晨单页 PDF，表格须包含所在地、单位名称、招聘专业类别、学历要求。其他单位请使用通用岗位表。</p>
+      <label class="file-picker">选择文件（最大 32 MB）<input name="file" type="file" required></label>
+    </fieldset>
+    <div id="import-output" aria-live="polite"></div>
+    <div class="bar import-actions">
+      <small id="import-step">预览不会写入数据库</small>
+      <button id="submit-import" class="primary">预览岗位</button>
+    </div>
+  </form>
+</template>
 <dialog id="dialog" aria-labelledby="dialog-title">
   <div class="bar dialog-head"><h2 id="dialog-title"></h2><button id="close" aria-label="关闭"><span data-icon="close"></span></button></div>
   <div id="detail"></div>

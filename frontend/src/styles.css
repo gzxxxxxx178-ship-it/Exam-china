@@ -153,3 +153,26 @@ dd{white-space:pre-wrap}
   .tabs button,.tabs select{padding-inline:5px;font-size:12px}
   .job .bar{flex-wrap:wrap}
 }
+#import-form fieldset{border:0;padding:0;margin:0;min-width:0}
+#import-form label{display:grid;gap:5px;font-size:13px;color:var(--muted)}
+#import-form input,#import-form select{width:100%;min-height:39px;color:var(--ink)}
+#import-form .fields{grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0;gap:10px 16px}
+#import-form .span{grid-column:1/-1}
+.import-tip,.preview{margin:15px 0;padding:14px;background:var(--soft);border-radius:11px;color:var(--muted);font-size:14px}
+.import-tip a{font-weight:600;display:inline-block;margin-bottom:5px}
+.import-tip button{margin:10px 0}
+.file-picker{margin:15px 0}
+.file-picker input{background:var(--soft);border-style:dashed}
+.file-picker input::file-selector-button{color:var(--blue);border:0;background:var(--selected);padding:6px 10px;border-radius:6px;margin-right:12px;cursor:pointer}
+.import-actions{position:sticky;bottom:0;background:white;padding:12px 0 4px;border-top:1px solid var(--line)}
+#import-output{scroll-margin-top:84px;overflow-wrap:anywhere}
+.preview strong{color:var(--ink)}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);margin:12px 0;gap:8px;text-align:center}
+.metrics div{border:1px solid var(--line);border-radius:8px;background:white;font-size:13px;padding:6px 0}
+.metrics b{display:block;color:var(--blue);font-size:18px}
+.sample-list,.warning{margin-top:9px;font-size:13px}
+.warning{color:#955013}
+@media(max-width:560px){
+  #import-form .fields{grid-template-columns:1fr}
+  .import-actions button{padding-inline:12px}
+}

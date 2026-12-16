@@ -93,6 +93,8 @@ def parse_state_grid_pdf(path: Path) -> StateGridPdfDocument:
             raise ValueError("当前导入器仅支持单页国家电网招聘需求 PDF")
         page = pdf.pages[0]
         title = _text(page.extract_text() or "").split(" 所在地", maxsplit=1)[0]
+        if "江西科晨" not in title.replace(" ", ""):
+            raise ValueError("仅支持江西科晨招聘需求 PDF，其他单位请使用通用岗位表")
         year_match = re.search(r"(20\d{2})年", title)
         if not year_match:
             raise ValueError("PDF 标题未包含招聘年度")
@@ -288,6 +290,10 @@ def import_state_grid_pdf(
         "title": document.title,
         "year": document.year,
         "positions": len(unique_rows),
+        "samples": [
+            {"employer": row.employer_name, "title": row.majors, "address": row.city_name}
+            for row in list(unique_rows)[:3]
+        ],
         "duplicate_rows": len(document.rows) - len(unique_rows),
         "headcount": None,
         "created_batch": created_batch,

@@ -1,6 +1,7 @@
 import asyncio
 import hashlib
 import re
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -9,7 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.crawlers.base import ParsedRecruitment, RawPayload, SourceAccessBlockedError
+from app.crawlers.base import DiscoveredItem, ParsedRecruitment, RawPayload, SourceAccessBlockedError
 from app.crawlers.registry import create_adapter
 from app.db.models import (
     CrawlRun,
@@ -202,6 +203,7 @@ async def run_source(
     *,
     max_items: int = 20,
     dry_run: bool = False,
+    item_filter: Callable[[DiscoveredItem], bool] | None = None,
 ) -> dict[str, int | str | bool]:
     source = session.scalar(select(SourceRegistry).where(SourceRegistry.key == source_key))
     if source is None:
@@ -228,7 +230,12 @@ async def run_source(
             limits=limits,
         ) as client:
             adapter = create_adapter(source.adapter_key, client)
-            items = (await adapter.discover())[:max_items]
+            items = await adapter.discover()
+            if item_filter:
+                items = list(filter(item_filter, items))
+            items = items[:max_items]
+            if not items:
+                raise ValueError("未发现可采集的公告，请检查来源页面和采集范围")
             min_interval = float(source.crawl_policy.get("min_interval_seconds", 0))
             for index, item in enumerate(items):
                 payload = await adapter.fetch(item)
@@ -268,8 +275,8 @@ async def run_source(
                         )
                         if batch.status != status:
                             batch.status = status
-                            changed_count += 1
                             session.commit()
+                            changed_count += 1
                     if index < len(items) - 1 and min_interval > 0:
                         await asyncio.sleep(min_interval)
                     continue
@@ -290,9 +297,9 @@ async def run_source(
                 created, changed = _upsert_recruitment(
                     session, source, parsed, raw, digest, reparse=existing_raw is not None
                 )
+                session.commit()
                 new_count += int(created)
                 changed_count += int(changed)
-                session.commit()
                 if index < len(items) - 1 and min_interval > 0:
                     await asyncio.sleep(min_interval)
         if not dry_run:
@@ -319,6 +326,10 @@ async def run_source(
             persisted_run = session.get(CrawlRun, run.id)
             persisted_source = session.get(SourceRegistry, source.id)
             if persisted_run:
+                persisted_run.fetched_count = fetched
+                persisted_run.parsed_count = parsed_count
+                persisted_run.new_count = new_count
+                persisted_run.changed_count = changed_count
                 persisted_run.status = (
                     CrawlStatus.SKIPPED
                     if isinstance(exc, SourceAccessBlockedError)

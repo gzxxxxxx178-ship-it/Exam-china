@@ -8,6 +8,7 @@ export const statuses = {
   INTERVIEW:'面试阶段', RESULT:'录用公示', FINISHED:'已结束', CANCELLED:'已取消', UNKNOWN:'待核实'
 }
 const paths = {
+  upload:'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',
   radar:'M12 2a10 10 0 1 0 10 10M12 6a6 6 0 1 0 6 6M12 12l8-8M13.5 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0',
   case:'M4 7h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V9q0-2 2-2M8 7V5q0-2 2-2h4q2 0 2 2v2M2 12q10 4 20 0M12 13v3',
   database:'M21 6a9 3.5 0 1 1-18 0 9 3.5 0 1 1 18 0v12a9 3.5 0 0 1-18 0V6M3 12a9 3.5 0 0 0 18 0',

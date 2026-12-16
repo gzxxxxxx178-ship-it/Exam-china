@@ -1,6 +1,6 @@
 # ExamDesk · 岗位雷达
 
-在本机查询国考和国网岗位，支持多条件筛选、收藏、详情、Excel 导出和考试日历。参阅[使用指南](docs/README.md)和[目录说明](design/architecture.md#12-项目目录)。
+在本机导入和查询国考、省考、事业单位和国企岗位，支持多条件筛选、收藏、详情、Excel 导出和考试日历。参阅[使用指南](docs/README.md)和[目录说明](design/architecture.md#12-项目目录)。
 
 ## 启动
 
@@ -14,6 +14,8 @@ uv run uvicorn app.main:app --reload
 
 打开 <http://127.0.0.1:8000> 使用岗位查询页面；<http://127.0.0.1:8000/docs> 是接口文档。
 
+首次使用请点击「导入岗位」。可以下载通用 Excel 模板填写岗位，也可以选择国考 XLS 或江西科晨单页 PDF。页面先预览差异，确认后才写入岗位库。详见[文件要求和更新规则](docs/README.md#导入岗位)。应用按单机单进程设计，没有账号鉴权，请只在本机运行。
+
 ## 当前接口
 
 - `GET /health`：服务和数据库状态；
@@ -24,6 +26,9 @@ uv run uvicorn app.main:app --reload
 - `GET /api/positions/{id}` 提供完整岗位详情和原文链接。
 - `PUT /api/positions/{id}/favorite` 接收 `{"is_favorite": true}` 或 `false`。
 - `GET /api/positions/export` 下载符合相同条件的全部岗位。
+- `GET /api/imports/template` 下载通用岗位表。
+- `POST /api/imports/preview` 接收表单文件 `file` 和 JSON 字符串 `options`，返回预览结果和 `token`。向 `POST /api/imports/confirm` 重新提交相同文件、参数和令牌以确认导入。重启服务后需要重新预览。
+- `POST /api/imports/national-announcement` 需要请求头 `X-ExamDesk-Action: sync`，仅同步国考主公告。
 - `GET /api/events/calendar` 按批次展示已知日程。
 - `GET /api/batches`：招聘批次列表；
 - `GET /api/batches/{id}`：批次详情和考试时间线；
