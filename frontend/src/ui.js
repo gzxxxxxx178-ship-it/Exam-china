@@ -9,6 +9,8 @@ export const statuses = {
   INTERVIEW:'面试阶段', RESULT:'录用公示', FINISHED:'已结束', CANCELLED:'已取消', UNKNOWN:'待核实'
 }
 const paths = {
+  bell:'M5 10a7 7 0 0 1 14 0v4l2 4H3l2-4Zm5 11h4',
+  target:'M21 12a9 9 0 1 1-9-9m4 9a4 4 0 1 1-4-4m0 4L22 2m-5 1v4h4',
   upload:'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',
   radar:'M12 2a10 10 0 1 0 10 10M12 6a6 6 0 1 0 6 6M12 12l8-8M13.5 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0',
   case:'M4 7h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V9q0-2 2-2M8 7V5q0-2 2-2h4q2 0 2 2v2M2 12q10 4 20 0M12 13v3',
@@ -56,7 +58,10 @@ export function link(label,url) {
 }
 export async function request(path,options) {
   const res=await fetch('/api/'+path,options)
-  if (!res.ok) throw new Error(res.status===404?'记录不存在，请刷新数据':'请求失败（'+res.status+'）')
+  if (!res.ok) {
+    const body=await res.json().catch(()=>null)
+    throw new Error(typeof body?.detail==='string'?body.detail:res.status===404?'记录不存在，请刷新数据':'请求失败（'+res.status+'）')
+  }
   return res.json()
 }
 const clock = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short',hour12:false})

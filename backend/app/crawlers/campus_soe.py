@@ -2,6 +2,7 @@
 import json
 import re
 from collections import Counter
+from dataclasses import replace
 from datetime import UTC, datetime, time
 from urllib.parse import urljoin
 
@@ -24,9 +25,55 @@ CAMPUS = {
     ),
 }
 
+CAMPUS.update({
+    key.replace("_soe", "_institution"): replace(feed, category=RecruitmentType.PUBLIC_INSTITUTION)
+    for key, feed in CAMPUS.items()
+})
+
+# Education and healthcare codes also include private employers. Require both the
+# expected sector and an identified public institution, never infer staffing type.
+PUBLIC_UNITS = {
+    "21": frozenset("""
+武汉大学 辽宁工业大学 宁波幼儿师范高等专科学校（宁波教育学院） 浙江农业商贸职业学院
+云南机电职业技术学院 运城学院 四川交通职业技术学院 浙江理工大学 山西电子科技学院
+海南医科大学（海南省医学科学院） 锦州医科大学 华中农业大学 中国科学技术大学
+浙江安防职业技术学院 星海音乐学院 湖北职业技术学院 电子科技大学 上海大学 徐州医科大学
+萍乡学院 南昌医学院 长安大学
+""".split()),
+    "22": frozenset("""
+北京亦庄实验中学 佛山市顺德区第一中学 东莞外国语学校 北京学校 北京大学附属中学
+北京市第四中学 北京市大峪中学 重庆市南开中学校
+""".split()),
+    "23": frozenset("""
+嘉兴市第二医院 杭州市第七人民医院（杭州市心理危机研究与干预中心） 泰州市第二人民医院
+中山大学中山眼科中心 上海市皮肤病医院 苏州市中医医院 昆明市延安医院（昆明市干部疗养院）
+普洱市人民医院 汕头大学医学院口腔医院 南昌大学附属眼科医院 苏州大学附属第一医院
+浙江省立同德医院（浙江省精神卫生研究院） 浙江大学医学院附属第四医院
+浙江大学医学院附属口腔医院（浙江省口腔医院） 台州市立医院 广西医科大学第一附属医院
+上海交通大学医学院附属瑞金医院卢湾分院 苏州市广济医院（苏州市精神卫生中心、苏州市心理卫生中心）
+徐州市口腔医院 云南大学附属医院（云南省第二人民医院、云南省眼科医院）
+厦门大学附属第一医院 无锡市锡山人民医院 山西省人民医院 嘉兴市第一医院 广州市妇女儿童医疗中心
+中南大学湘雅三医院 广东省人民医院 复旦大学附属妇产科医院
+温州医科大学附属第二医院（温州医科大学附属育英儿童医院） 南华大学附属南华医院
+南华大学附属第一医院 莆田学院附属医院 浙江大学医学院附属妇产科医院（浙江省妇女医院、浙江省妇女保健院）
+厦门市妇幼保健院 昆明市儿童医院 上海市黄浦区精神卫生中心 昆明医科大学第一附属医院（云南省皮肤病医院）
+云南省肿瘤医院 云南省阜外心血管病医院 苏州市立医院 宁波大学附属第一医院 西南医科大学附属医院
+仙居县人民医院 新疆生产建设兵团医院
+""".split()),
+    "29": frozenset("""
+国家知识产权局专利局 国家知识产权局专利局专利审查协作北京中心 国家知识产权局专利局专利审查协作河南中心
+福建省特种设备检验研究院 中国人民银行清算总中心 绍兴市新闻传媒中心
+中国科学院工业人工智能研究所 北京市公共人力资源服务中心 中国原子能科学研究院
+唐山市环境规划科学研究院（唐山市生态环境宣传教育中心） 深圳市规划和自然资源调查测绘中心
+""".split()),
+}
+
 # The portals' 国有企业 filter includes both central and local employers.
 # Missing 国资委央企 tags alone never establish local ownership.
 LOCAL = frozenset("""
+北京北方华创微电子装备有限公司 北方华创真空技术有限公司 加西贝拉压缩机有限公司
+中国北方稀土（集团）高科技股份有限公司 北京亦庄投资控股有限公司 河北港口集团有限公司
+天津银行股份有限公司 湖北省招标股份有限公司 国泰君安期货有限公司
 首钢集团有限公司 唐山市城市发展集团有限公司 天津城建集团有限公司 天津第四市政建筑工程有限公司
 天津路桥建设工程有限公司 徐工集团工程机械股份有限公司 徐州徐工农业装备科技有限公司
 浙江省建设投资集团股份有限公司 浙江省环境科技股份有限公司 巨化集团有限公司
@@ -48,6 +95,8 @@ LOCAL = frozenset("""
 四川省建筑设计研究院有限公司 首钢京唐钢铁联合有限责任公司
 """.split())
 CENTRAL_GROUPS = (
+    "上海宝信软件股份有限公司", "中车青岛四方机车车辆股份有限公司", "中国人民保险集团股份有限公司",
+    "中国人民财产保险股份有限公司", "中核苏阀科技实业股份有限公司", "中南钻石有限公司",
     "中国电建集团", "中国能源建设集团", "中国铁建", "中国铁路", "中铁上海设计院",
     "中铁二十四局", "中铁十六局", "中车齐齐哈尔", "中国中车", "中国建筑第",
     "中建一局", "中建二局", "中建三局", "中建四局", "中建五局", "中建六局", "中建七局",
@@ -77,21 +126,37 @@ def _category(row, employer):
     return None
 
 
-def _form(page):
+def _form(page, codes=("31",)):
     # Same read-only search as “按职位列显示 → 单位性质 → 国有企业”.
     return {
         "send_by_bootstrap_table": "true",
         "searchModel.inputType": '{"zpzt":[""],"zwmc":[""],"dwmc":[""]}',
-        "searchModel.selectType": '{"dwxzdm":["31"]}',
+        "searchModel.selectType": json.dumps({"dwxzdm": codes}, separators=(",", ":")),
         "searchModel.dateType": "{}", "searchModel.numberType": "{}", "searchModel.inputSqlType": "0",
         "queryModel.showCount": "50", "queryModel.currentPage": str(page),
     }
 
 
-def _posting(row, now):
+def _cohort(notice):
+    """Only take an explicit, unambiguous graduating class, never a recruitment year."""
+    text = re.sub(r"\s+", "", notice)
+    if len(set(re.findall(r"20\d{2}", text))) != 1 or re.search(
+        r"不限|往届|社招|社会招聘|实习|[、/至及和~—-]\d{2}届", text
+    ):
+        return None
+    match = re.search(r"(20\d{2})(?:届|年?应届(?:高校)?毕业生)", text)
+    return match[1] if match else None
+
+
+def _posting(row, now, *, public=False):
     employer = (row.get("dwmc") or "").strip()
     name = (row.get("zwmc") or "").strip()
-    category = _category(row, employer)
+    if public:
+        if employer not in PUBLIC_UNITS.get(row.get("dwxzdm"), ()):
+            return None
+        category = RecruitmentType.PUBLIC_INSTITUTION
+    else:
+        category = _category(row, employer)
     key = row.get("zpxxbh") or ""
     if not (category and employer and name and JOB_ID.fullmatch(key)) or GENERIC.search(name):
         return None
@@ -118,7 +183,7 @@ def _posting(row, now):
     # Only retain public job fields. Do not archive the portal's entire JSON response.
     return {
         "id": key, "employer": employer, "unit": row.get("dwxxid"), "title": name,
-        "category": category.value, "notice": notice, "start": start.isoformat() if start else None,
+        "category": category.value, "notice": notice, "cohort": _cohort(notice), "start": start.isoformat() if start else None,
         "education": EDUCATION.get(row.get("zpxldm")), "published": published.isoformat(),
         "end": end.isoformat(), "kind": {"1": "全职", "2": "实习"}.get(row.get("zpdxdm")),
     }
@@ -138,10 +203,25 @@ def _panel(page, jobs):
             yield match[1], {"location": cells[1], "count": int(count[1]) if count else None}
 
 
+def _major_requirement(page, job):
+    headings = {h.text(strip=True) for h in page.css("h2,h3,h4")}
+    if not {job["title"], job["employer"]} <= headings:
+        return None
+    for node in page.css(".zpgwms > p"):
+        match = re.fullmatch(r"专业要求\s*[:：]\s*(.{1,500})", node.text(strip=True))
+        if match:
+            value = match[1].strip()
+            # A default 不限 can coexist with detailed restrictions in an attachment.
+            if value not in {"不限", "无", "无要求", "专业不限", "未填写", "暂无"}:
+                return value
+    return None
+
+
 class CampusJobs(OfficialJobs):
-    parser_version = "campus-soe-v1"
+    parser_version = "campus-v2"
     max_pages = 24
     panel_limit = 8
+    detail_limit = 3
 
     def __init__(self, client, key):
         super().__init__(client, key, CAMPUS[key])
@@ -154,8 +234,12 @@ class CampusJobs(OfficialJobs):
     async def discover(self, cursor=None):
         index = self.feed.index
         listing = await self._page(index)
-        if not listing.css_first('[searchname="dwxzdm"][itemvalue="31"]') or "getZpztzwList.zf" not in listing.html:
-            raise ValueError("就业平台职位列表或国有企业筛选规则已变化")
+        public = self.feed.category == RecruitmentType.PUBLIC_INSTITUTION
+        codes = tuple(PUBLIC_UNITS) if public else ("31",)
+        if "getZpztzwList.zf" not in listing.html or any(
+            not listing.css_first(f'[searchname="dwxzdm"][itemvalue="{code}"]') for code in codes
+        ):
+            raise ValueError("就业平台职位列表或单位性质筛选规则已变化")
         url = urljoin(index, "getZpztzwList.zf")
         now = datetime.now(BEIJING)
         self.jobs = {}
@@ -163,11 +247,11 @@ class CampusJobs(OfficialJobs):
         for number in range(1, self.max_pages + 1):
             if self.should_stop and self.should_stop():
                 break
-            data = json.loads(await self._read(url, self.page_limit, form=_form(number)))
+            data = json.loads(await self._read(url, self.page_limit, form=_form(number, codes)))
             if not isinstance(data, dict) or not isinstance(data.get("items"), list) or int(data.get("currentPage", -1)) != number:
                 raise ValueError("就业平台返回的职位列表或页码异常")
             for row in data["items"]:
-                job = _posting(row, now)
+                job = _posting(row, now, public=public)
                 if not job:
                     continue
                 signature = (job["employer"], job["title"], job["education"], job["end"][:10])
@@ -205,9 +289,30 @@ class CampusJobs(OfficialJobs):
             except (httpx.TransportError, httpx.HTTPStatusError):
                 # Auxiliary information only. Explicit blocks still propagate.
                 continue
+        previous_majors = self.state.get("majors", {})
         self.state = {"queue": queue[self.panel_limit:] + queue[:self.panel_limit], "details": cache}
         for key, detail in cache.items():
             self.jobs[key].update(detail)
+
+        # Read only the structured requirement for this vacancy, never copy the
+        # general announcement, contact panel or a sibling vacancy's requirements.
+        majors = {k: v for k, v in previous_majors.items() if k in self.jobs}
+        # ZJU limits detail traffic. Keep both of its feeds on list and employer pages.
+        if self.key not in {"ysu_soe", "ysu_institution"}:
+            return
+        pending = [k for k in self.jobs if k not in majors]
+        for key in pending[:self.detail_limit]:
+            if self.should_stop and self.should_stop():
+                break
+            try:
+                detail = await self._page(urljoin(self.feed.index, f"ckZpgwXq.zf?zpxxbh={key}"))
+            except (httpx.TransportError, httpx.HTTPStatusError):
+                continue
+            majors[key] = _major_requirement(detail, self.jobs[key])
+        self.state["majors"] = majors
+        for key, value in majors.items():
+            if value:
+                self.jobs[key]["major"] = value
 
     async def fetch(self, item):
         return RawPayload(
@@ -224,15 +329,20 @@ class CampusJobs(OfficialJobs):
         category = RecruitmentType(job["category"])
         location = job.get("location")
         timing = "按公告报名时间判断状态" if start else "按平台投递截止日推定在招"
+        warning = "事业单位发布的岗位可能为合同制，编制情况请查原文。" if category == RecruitmentType.PUBLIC_INSTITUTION else ""
+        if job.get("cohort"):
+            warning += "毕业届别来自招聘主题，具体毕业时间范围请查原文。"
         position = ParsedPosition(
             source_position_id=job["id"], employer_name=job["employer"], title=job["title"],
             headcount=job.get("count"), education=job["education"], position_attribute=job["kind"],
+            majors_raw=job.get("major"), graduate_year=job.get("cohort"),
             other_requirements=f"{self.feed.organization}公开岗位。{timing}，"
-                               "网申时间、单位归属及应聘条件请核对用人单位公告。",
+                               f"网申时间、单位归属及应聘条件请核对用人单位公告。{warning}",
             work_locations=[ParsedLocation(raw_text=location, precision=LocationPrecision.UNKNOWN,
                                            confidence=0.9)] if location else [],
         )
         return ParsedRecruitment(
+            audience_type="FRESH_GRADUATE" if job.get("cohort") else None,
             source_item_id=job["id"], source_batch_id=job["id"], title=job["notice"] or job["title"],
             organization_name=job["employer"], organization_type=category.value, recruitment_type=category,
             source_url=payload.source_url, publish_at=published, year=published.year,

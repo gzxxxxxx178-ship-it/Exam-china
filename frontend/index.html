@@ -13,6 +13,8 @@
     <a class="brand" href="#positions"><span data-icon="radar"></span>ExamDesk</a>
     <nav aria-label="主导航">
       <a href="#positions"><span data-icon="case"></span>岗位查询</a>
+      <a href="#smart"><span data-icon="target"></span>智能选岗</a>
+      <a href="#alerts"><span data-icon="bell"></span>订阅提醒<b id="alert-count">0</b></a>
       <a href="#favorites"><span data-icon="star"></span>我的收藏<b id="favorite-count">0</b></a>
       <a href="#calendar"><span data-icon="calendar"></span>考试日历</a>
       <a href="#system"><span data-icon="database"></span>系统状态</a>
@@ -37,6 +39,27 @@
       </div>
     </div>
     <div id="jobs">
+      <section id="smart-panel" class="panel" hidden>
+        <div class="bar"><h2>我的报考档案</h2><button class="plain" id="clear-profile" hidden>清除档案</button></div>
+        <p class="muted">仅保存在本机。填写至少一项，未填项不参与判断。年龄请按公告的计算日期填写。</p>
+        <form id="profile-form" autocomplete="off">
+          <div class="fields">
+            <label>最高学历<select name="education"><option value="">未填写</option><option>大专</option><option>本科</option><option>硕士</option><option>博士</option></select></label>
+            <label>所学专业<input name="major" maxlength="80" placeholder="如 软件工程"></label>
+            <label>年龄（周岁）<input type="number" name="age" min="16" max="80" placeholder="16 – 80"></label>
+            <label>毕业年份<input type="number" name="graduation" min="1960" max="2100" placeholder="如 2027"></label>
+            <label>政治面貌<select name="politics"><option value="">未填写</option><option>中共党员</option><option>共青团员</option><option>群众</option></select></label>
+            <label>报考身份<select name="audience"><option value="">未填写</option><option value="graduate">应届毕业生</option><option value="social">社会人员</option></select></label>
+            <label>基层工作年限<input type="number" name="experience" min="0" max="60" placeholder="无经历填 0"></label>
+            <button class="primary" type="submit">保存并匹配</button>
+          </div>
+        </form>
+        <div class="row match-tools">
+          <label class="check"><input type="checkbox" id="strict">仅看所填条件均有依据的岗位</label>
+          <small id="profile-info" role="status"></small>
+        </div>
+        <p class="muted">只推荐正在或即将报名的岗位。明确冲突的岗位会被排除，待核对项越少越靠前。资格、专业目录和附加限制以公告为准。</p>
+      </section>
       <form class="panel" id="filters">
         <div class="search">
           <label><span data-icon="search"></span><input id="keyword" type="search" name="keyword" placeholder="搜索职位、单位、职位代码或专业" aria-label="搜索岗位"></label>
@@ -55,7 +78,8 @@
         </div>
         <div class="bar filter-footer">
           <label class="check"><input id="broader-scope" type="checkbox" name="include_broader_scope" value="true">包含省级统筹、全国及地点待定岗位</label>
-          <button type="reset" class="plain"><span data-icon="reset"></span>重置筛选</button>
+          <div class="row"><button id="subscribe" type="button"><span data-icon="bell"></span>订阅条件</button>
+          <button type="reset" class="plain"><span data-icon="reset"></span>重置筛选</button></div>
         </div>
       </form>
       <div class="bar results-bar">
@@ -70,6 +94,20 @@
       <div class="pager row" id="pager" hidden>
         <button id="previous">上一页</button><span id="pages"></span><button id="next">下一页</button>
       </div>
+    </div>
+    <div id="alerts" hidden>
+      <section class="panel">
+        <div class="bar"><h2>我的订阅</h2><a href="#positions">去查询页订阅 ↗</a></div>
+        <p class="muted">在岗位查询、智能选岗或我的收藏里点击「订阅条件」。提醒覆盖在报和即将报名的岗位，过期后自动移除。</p>
+        <div id="rules"></div>
+      </section>
+      <section class="panel">
+        <div class="bar"><h2>提醒收件箱</h2><button id="desktop">开启桌面通知</button></div>
+        <p class="muted">页面打开时每分钟检查一次。桌面通知需浏览器授权，提醒时间按北京时间显示。</p>
+        <div class="bar"><label class="check"><input type="checkbox" id="unread-only">只看未读</label><button class="plain" id="read-all">全部标为已读</button></div>
+        <div id="messages"></div>
+        <div id="alert-pages" class="pager row" hidden><button id="alert-prev">上一页</button><span id="alert-page"></span><button id="alert-next">下一页</button></div>
+      </section>
     </div>
     <div id="calendar" hidden>
       <section class="panel bar calendar-tools">
@@ -101,6 +139,21 @@
     </div>
   </main>
 </div>
+<template id="rule-template">
+  <form id="rule-form">
+    <p class="import-tip" id="rule-summary"></p>
+    <label>订阅名称<input name="name" required maxlength="50" placeholder="如 杭州事业单位"></label>
+    <label>提前提醒<select name="hours"><option value="6">6 小时</option><option value="24" selected>1 天</option><option value="48">2 天</option><option value="72">3 天</option><option value="168">7 天</option></select></label>
+    <div class="row">
+      <label class="check"><input type="checkbox" name="kinds" value="new" checked>新收录</label>
+      <label class="check"><input type="checkbox" name="kinds" value="start" checked>即将报名</label>
+      <label class="check"><input type="checkbox" name="kinds" value="end" checked>即将截止</label>
+    </div>
+    <p class="muted">保留筛选条件，自动跟踪在报和即将报名两种状态。新收录从订阅后开始计算，时间提醒也覆盖已有岗位。</p>
+    <p role="alert" class="error" hidden></p>
+    <button class="primary" type="submit">保存订阅</button>
+  </form>
+</template>
 <template id="import-template">
   <form id="import-form">
     <fieldset>

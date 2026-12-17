@@ -1,5 +1,6 @@
 import {$, button, categories, el, error, icon, link, notify, request, showDialog, stamp, statuses} from './ui.js'
 import {loadCalendar} from './calendar.js'
+import {canMatch, initPersonal, loadAlerts, loadProfile, subscribe} from './personal.js'
 import {openImport} from './imports.js'
 
 const form=$('filters')
@@ -111,6 +112,11 @@ function card(job) {
   more.append(icon('right'))
   bottom.append(el('span',[job.year,categories[job.recruitment_type],job.position_code,deadline].filter(Boolean).join('  ·  ')),more)
   article.append(top,el('p',agency,'agency'),meta,el('p','专业要求　'+(job.majors_raw||'未注明'),'major'),bottom)
+  if(job.match){
+    const note=el('p','相符或不限　'+job.match.matched.join('、'),'match-note')
+    if(job.match.review.length)note.append(el('span','　待核对　'+job.match.review.join('、')))
+    bottom.before(note)
+  }
   return article
 }
 function empty() {
@@ -132,15 +138,23 @@ function query(){
 }
 async function search(reset=false) {
   clearTimeout(searchTimer)
-  if(!['positions','favorites'].includes(view)) return
+  if(!['positions','favorites','smart'].includes(view)) return
+  if(view==='smart' && !canMatch()){
+    currentRequest++
+    $('results').replaceChildren()
+    $('total').textContent='保存档案后查看匹配结果'
+    $('pager').hidden=$('export').disabled=true
+    return
+  }
   if(reset) page=1
   const n=++currentRequest
   const params=query()
+  if(view==='smart' && $('strict').checked)params.set('strict','true')
   const size=Number($('page-size').value)
   $('export').disabled=true
   $('total').textContent='查询中…'
   try{
-    const data=await request('positions?'+params+'&page='+page+'&page_size='+size)
+    const data=await request((view==='smart'?'recommendations?':'positions?')+params+'&page='+page+'&page_size='+size)
     if(n!==currentRequest) return
     const pages=Math.max(1,Math.ceil(data.total/size))
     if(page>pages){page=pages;return search()}
@@ -255,20 +269,32 @@ async function refresh() {
     $('updated').textContent='上次读取 '+stamp(Date.now()).slice(11)
     if(view==='system') await system()
     else if(view==='calendar') await loadCalendar()
-    else {await locations(); await search()}
+    else if(view==='alerts') await loadAlerts(true)
+    else {
+      if(view==='smart')await loadProfile()
+      await locations()
+      await search()
+    }
   } catch(e){$('connection').textContent='读取异常';error(e)}
   finally{$('refresh').disabled=false}
 }
 function navigate(){
   const links=[...document.querySelectorAll('nav a')]
   const current=links.find(l=>l.hash===location.hash)||links[0]
+  const previousView=view
   view=current.hash.slice(1)
+  if(view==='smart'||previousView==='smart')setStatus('')
   for(const a of links) a===current?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')
   $('title').textContent=current.dataset.title
   document.title=$('title').textContent+' · 岗位雷达'
   $('calendar').hidden=view!=='calendar'
   $('system').hidden=view!=='system'
-  $('jobs').hidden=$('job-actions').hidden=['calendar','system'].includes(view)
+  $('alerts').hidden=view!=='alerts'
+  $('jobs').hidden=$('job-actions').hidden=['calendar','system','alerts'].includes(view)
+  $('smart-panel').hidden=view!=='smart'
+  $('other-status').hidden=document.querySelector('[data-status="CLOSED"]').hidden=view==='smart'
+  document.querySelector('[data-status=""]').textContent=view==='smart'?'在报和即将报名':'全部状态'
+  $('export').disabled=true
   $('dialog').close()
   currentRequest++
   page=1
@@ -284,7 +310,8 @@ for(const [key,text] of Object.entries(statuses).slice(3)) $('other-status').add
 $('refresh').onclick=refresh
 $('guide').onclick=guide
 $('close').onclick=()=>$('dialog').close()
-$('export').onclick=()=>{location.href='/api/positions/export?'+lastQuery}
+$('subscribe').onclick=()=>subscribe(query(),view==='smart')
+$('export').onclick=()=>{location.href=(view==='smart'?'/api/recommendations/export?':'/api/positions/export?')+lastQuery}
 $('page-size').onchange=()=>search(true)
 $('other-status').onchange=e=>{setStatus(e.target.value);search(true)}
 for(const tab of document.querySelectorAll('[data-status]')) tab.onclick=()=>{setStatus(tab.dataset.status);search(true)}
@@ -311,10 +338,12 @@ form.onchange=async e=>{
 }
 form.onreset=()=>{
   setStatus('')
+  if(view==='smart')$('strict').checked=false
   setTimeout(()=>{cities(true);locations().then(()=>search(true)).catch(error)},0)
 }
 for(const [id,step] of [['previous',-1],['next',1]]) $(id).onclick=()=>{page+=step;search();$('status-tabs').scrollIntoView()}
 window.addEventListener('hashchange',navigate)
 window.addEventListener('pageshow',e=>{if(e.persisted) refresh()})
+initPersonal(search,details)
 navigate()
 watchCollection()

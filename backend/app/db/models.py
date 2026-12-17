@@ -293,3 +293,32 @@ class Revision(Base):
     __table_args__ = (
         UniqueConstraint("batch_id", "revision_no", name="uq_revision_batch_number"),
     )
+
+
+class CandidateProfile(Base):
+    __tablename__ = "candidate_profile"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    data: Mapped[dict] = mapped_column(JSON)
+
+
+class Subscription(Base):
+    __tablename__ = "subscription"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(50), unique=True)
+    settings: Mapped[dict] = mapped_column(JSON)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    baseline: Mapped[int] = mapped_column(Integer)
+
+
+class JobAlert(Base):
+    __tablename__ = "job_alert"
+    __table_args__ = (
+        UniqueConstraint("subscription_id", "position_id", "kind", "event_at"),
+        {"sqlite_autoincrement": True},
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    subscription_id: Mapped[int] = mapped_column(ForeignKey("subscription.id", ondelete="CASCADE"))
+    position_id: Mapped[int] = mapped_column(ForeignKey("position.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(12))
+    event_at: Mapped[datetime] = mapped_column(UTCDateTime())
+    is_read: Mapped[bool] = mapped_column(Boolean, default=False)

@@ -119,6 +119,9 @@ def _upsert_recruitment(
         session.flush()
     else:
         batch.last_seen_at = now
+        if source.key in CAMPUS and batch.audience_type != parsed.audience_type:
+            batch.audience_type = parsed.audience_type
+            changed = True
         if parsed.publish_at is not None and (
             batch.publish_at is None or parsed.publish_at < batch.publish_at
         ):
@@ -444,12 +447,16 @@ async def run_source(
                 persisted_run.error_type = type(exc).__name__
                 persisted_run.error_message = str(exc)[:2000]
             if persisted_source:
-                if isinstance(exc, SourceAccessBlockedError) and source_key in DIRECTORIES:
-                    # A denial applies to the entire shared directory host.
-                    for sibling in session.scalars(select(SourceRegistry).where(
-                        SourceRegistry.key.in_(DIRECTORIES.keys())
-                    )):
-                        sibling.health_status = SourceHealth.PAUSED
+                if isinstance(exc, SourceAccessBlockedError):
+                    # Stop other feeds on the same shared portal after an access denial.
+                    shared = []
+                    if source_key in DIRECTORIES:
+                        shared = list(DIRECTORIES)
+                    elif source_key in CAMPUS:
+                        shared = [key for key, feed in CAMPUS.items() if feed.index == CAMPUS[source_key].index]
+                    if shared:
+                        for sibling in session.scalars(select(SourceRegistry).where(SourceRegistry.key.in_(shared))):
+                            sibling.health_status = SourceHealth.PAUSED
                 persisted_source.health_status = (
                     SourceHealth.PAUSED
                     if isinstance(exc, SourceAccessBlockedError)

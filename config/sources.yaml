@@ -773,3 +773,33 @@ sources:
       min_interval_seconds: 3
     interval_minutes: 1440
     enabled: true
+
+  - key: zju_institution
+    name: 浙江大学就业服务平台 · 事业单位职位
+    category: PUBLIC_INSTITUTION
+    base_url: https://www.career.zju.edu.cn/jyxt/sczp/zpztgl/cxZpztList.zf
+    authority_level: CAMPUS
+    province_code: null
+    city_code: null
+    adapter_key: zju_institution
+    crawl_policy:
+      access_note: 仅收录已识别的公立院校、医院及事业单位，可能含合同制岗位，报名时间及编制请核对原文。
+      max_items: 1200
+      min_interval_seconds: 3
+    interval_minutes: 720
+    enabled: true
+
+  - key: ysu_institution
+    name: 燕山大学就业服务平台 · 事业单位职位
+    category: PUBLIC_INSTITUTION
+    base_url: https://job.ysu.edu.cn/jyxt/sczp/zpztgl/cxZpztList.zf
+    authority_level: CAMPUS
+    province_code: null
+    city_code: null
+    adapter_key: ysu_institution
+    crawl_policy:
+      access_note: 仅收录已识别的公立院校、医院及事业单位，可能含合同制岗位，报名时间及编制请核对原文。
+      max_items: 1200
+      min_interval_seconds: 3
+    interval_minutes: 720
+    enabled: true

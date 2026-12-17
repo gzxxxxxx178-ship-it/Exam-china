@@ -13,6 +13,7 @@ from app.db.models import CrawlRun, SourceRegistry
 from app.db.session import SessionLocal
 from app.domain.enums import SourceHealth
 from app.services.ingestion import run_source
+from app.services.alerts import poll_alerts
 
 logger = logging.getLogger(__name__)
 
@@ -57,10 +58,11 @@ async def lifespan(app):
         yield
         return
     stop = Event()
-    task = asyncio.create_task(_poll(stop))
+    tasks = [asyncio.create_task(_poll(stop)), asyncio.create_task(poll_alerts(stop))]
     try:
         yield
     finally:
         stop.set()
-        task.cancel()
-        await asyncio.gather(task, return_exceptions=True)
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)

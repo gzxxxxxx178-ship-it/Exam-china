@@ -183,3 +183,27 @@ dd{white-space:pre-wrap}
   #import-form .fields{grid-template-columns:1fr}
   .import-actions button{padding-inline:12px}
 }
+
+#smart-panel,#alerts .panel:first-child{margin-bottom:18px}
+#smart-panel .fields{align-items:end}
+.match-tools{margin:18px 0 6px}
+.match-note{color:#137353;background:#eff9f5;padding:8px 12px;border-radius:8px;font-size:13px;margin-top:10px}
+.match-note span{color:#946013}
+#rule-form,#rule-form>label{display:grid;gap:14px}
+#rule-form>label{gap:4px}
+#rule-form .import-tip{margin:0;overflow-wrap:anywhere}
+#alerts .bar,.filter-footer{flex-wrap:wrap}
+#alerts .record{padding:14px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#alerts .record strong{font-size:15px}
+#alerts .muted{margin:6px 0 12px}
+#messages .job-title{white-space:normal;text-align:left}
+#alert-count:not(:empty){color:var(--blue)}
+@media(max-width:900px){
+  aside{display:block}nav{margin-top:10px;justify-content:space-between}
+  nav a{padding-inline:5px}
+}
+@media(max-width:730px){
+  nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+  nav a{justify-content:center}nav b{margin-left:0}
+  .filter-footer .row{width:100%;justify-content:space-between}
+}
