@@ -9,7 +9,7 @@ from app.config import PROJECT_ROOT, get_settings
 from app.services.collection import lifespan
 
 
-app = FastAPI(title=get_settings().app_name, version="0.11.0", lifespan=lifespan)
+app = FastAPI(title=get_settings().app_name, version="0.12.0", lifespan=lifespan)
 app.include_router(router)
 app.include_router(personal_router)
 app.include_router(import_router)

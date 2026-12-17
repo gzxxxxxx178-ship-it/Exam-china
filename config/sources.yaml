@@ -447,16 +447,16 @@ sources:
   - key: tibet_central_2026
     name: 山南市人社局 · 央企西藏籍专项招聘
     category: SOE_CENTRAL
-    base_url: https://rsj.shannan.gov.cn/xwzx/zpxx/202605/t20260522_169861.html
+    base_url: https://rsj.shannan.gov.cn/xwzx/zpxx/
     authority_level: CITY
     province_code: null
     city_code: null
     adapter_key: tibet_central_2026
     crawl_policy:
-      access_note: 2026 年西藏籍高校毕业生等专项，工作城市遍布多省，具体资格与有效期请查原文。
-      max_items: 1
+      access_note: 央企西藏籍高校毕业生专项，具体生源条件与岗位有效期请查原文。
+      max_items: 4
       min_interval_seconds: 3
-    interval_minutes: 10080
+    interval_minutes: 720
     enabled: true
 
   - key: hubei_institution_2026
@@ -492,16 +492,16 @@ sources:
   - key: yancheng_soe_2026
     name: 盐城市国资委 · 盐城国企青年人才引进
     category: SOE_LOCAL
-    base_url: https://jsycgzw.yancheng.gov.cn/art/2025/10/31/art_522_4377290.html
+    base_url: https://jsycgzw.yancheng.gov.cn/col/col522/index.html
     authority_level: CITY
     province_code: "320000"
     city_code: "320900"
     adapter_key: yancheng_soe_2026
     crawl_policy:
-      access_note: 2026 年度市属和各县区国企人才引进岗位，注意高校范围。
-      max_items: 1
+      access_note: 跟踪盐城国有企业引进优秀青年人才公告及岗位表。
+      max_items: 4
       min_interval_seconds: 3
-    interval_minutes: 10080
+    interval_minutes: 720
     enabled: true
 
   - key: jiangsu_institution
@@ -582,16 +582,16 @@ sources:
   - key: yancheng_transport_2026
     name: 盐城市国资委 · 盐城交投
     category: SOE_LOCAL
-    base_url: https://jsycgzw.yancheng.gov.cn/art/2026/9/17/art_522_4454409.html
+    base_url: https://jsycgzw.yancheng.gov.cn/col/col522/index.html
     authority_level: CITY
     province_code: "320000"
     city_code: "320900"
     adapter_key: yancheng_transport_2026
     crawl_policy:
-      access_note: 2026 年集团及下属企业公开招聘岗位。
-      max_items: 1
+      access_note: 跟踪盐城市交通投资建设控股集团新发布的公开招聘及岗位表。
+      max_items: 4
       min_interval_seconds: 3
-    interval_minutes: 10080
+    interval_minutes: 720
     enabled: true
 
   - key: funing_soe_2026
@@ -642,16 +642,16 @@ sources:
   - key: ganyu_soe_2026
     name: 赣榆区政府 · 赣榆农业发展集团
     category: SOE_LOCAL
-    base_url: https://www.ganyu.gov.cn/gyqzf/gsgg/content/4764e71a-68dd-4aa3-99a1-91259accc192.html
+    base_url: https://www.ganyu.gov.cn/gyqzf/gsgg/gsgg.html
     authority_level: DISTRICT
     province_code: "320000"
     city_code: "320700"
     adapter_key: ganyu_soe_2026
     crawl_policy:
-      access_note: 集团及下属企业公开招聘，报名跨 2026 和 2027 年。
-      max_items: 1
+      access_note: 跟踪赣榆农业发展集团及下属子公司新的公开招聘批次。
+      max_items: 4
       min_interval_seconds: 3
-    interval_minutes: 1440
+    interval_minutes: 720
     enabled: true
 
   - key: hanzhong_institution_2026
@@ -717,16 +717,16 @@ sources:
   - key: zengcheng_institution_2027
     name: 增城区政府 · 增城事业单位
     category: PUBLIC_INSTITUTION
-    base_url: https://www.zc.gov.cn/zx/ztjj/rcfw/zpxx/content/post_11083425.html
+    base_url: https://www.zc.gov.cn/zx/ztjj/rcfw/zpxx/
     authority_level: DISTRICT
     province_code: "440000"
     city_code: "440100"
     adapter_key: zengcheng_institution_2027
     crawl_policy:
-      access_note: 面向 2027 年应届毕业生，分 A、B 两类岗位表。
-      max_items: 1
+      access_note: 跟踪面向应届毕业生的事业单位招聘，分 A、B 两类岗位表。
+      max_items: 4
       min_interval_seconds: 3
-    interval_minutes: 10080
+    interval_minutes: 720
     enabled: true
 
   - key: zibo_health_2026
@@ -747,16 +747,16 @@ sources:
   - key: sheyang_health_2027
     name: 射阳县政府 · 卫健委直属事业单位
     category: PUBLIC_INSTITUTION
-    base_url: https://www.sheyang.gov.cn/art/2026/12/16/art_24040_4476111.html
+    base_url: https://www.sheyang.gov.cn/col/col24040/index.html
     authority_level: DISTRICT
     province_code: "320000"
     city_code: "320900"
     adapter_key: sheyang_health_2027
     crawl_policy:
-      access_note: 2027 年第一批招聘，以报名窗口为准。
-      max_items: 1
+      access_note: 跟踪射阳县卫健委各批次事业单位招聘，按公告报名时间筛选。
+      max_items: 4
       min_interval_seconds: 3
-    interval_minutes: 1440
+    interval_minutes: 720
     enabled: true
 
   - key: fujian_talent
@@ -769,7 +769,7 @@ sources:
     adapter_key: fujian_talent
     crawl_policy:
       access_note: 高校、医院等高层次人才岗位。长期招聘可能提前招满，请向单位核实。
-      max_items: 32
+      max_items: 70
       min_interval_seconds: 3
     interval_minutes: 1440
     enabled: true
@@ -800,6 +800,141 @@ sources:
     crawl_policy:
       access_note: 仅收录已识别的公立院校、医院及事业单位，可能含合同制岗位，报名时间及编制请核对原文。
       max_items: 1200
+      min_interval_seconds: 3
+    interval_minutes: 720
+    enabled: true
+
+  - key: minhou_teachers
+    name: 闽侯县教育局 · 教师招聘
+    category: PUBLIC_INSTITUTION
+    base_url: https://www.minhou.gov.cn/xjwz/zwgk/zdlyxxgk/jydt/jszl/
+    authority_level: CITY
+    province_code: "350000"
+    city_code: "350100"
+    adapter_key: minhou_teachers
+    crawl_policy:
+      access_note: 从公开栏目发现招聘公告，仅采集报名期可识别且未截止的岗位表。
+      max_items: 6
+      min_interval_seconds: 3
+    interval_minutes: 360
+    enabled: true
+
+  - key: sheyang_teachers
+    name: 射阳县政府 · 事业编制教师招聘
+    category: PUBLIC_INSTITUTION
+    base_url: https://www.sheyang.gov.cn/col/col24040/index.html
+    authority_level: CITY
+    province_code: "320000"
+    city_code: "320900"
+    adapter_key: sheyang_teachers
+    crawl_policy:
+      access_note: 从公开栏目发现招聘公告，仅采集报名期可识别且未截止的岗位表。
+      max_items: 4
+      min_interval_seconds: 3
+    interval_minutes: 360
+    enabled: true
+
+  - key: yancheng_doctors
+    name: 盐城市人社局 · 博士招聘事业单位岗位
+    category: PUBLIC_INSTITUTION
+    base_url: https://jsychrss.yancheng.gov.cn/col/col3431/index.html
+    authority_level: CITY
+    province_code: "320000"
+    city_code: "320900"
+    adapter_key: yancheng_doctors
+    crawl_policy:
+      access_note: 按公告区分事业单位和国企。分岗位提前停报的批次请核实余缺，不计入在报。
+      max_items: 3
+      min_interval_seconds: 3
+    interval_minutes: 360
+    enabled: true
+
+  - key: yancheng_companies
+    name: 盐城市国资委 · 博士招聘国企岗位
+    category: SOE_LOCAL
+    base_url: https://jsycgzw.yancheng.gov.cn/col/col522/index.html
+    authority_level: CITY
+    province_code: "320000"
+    city_code: "320900"
+    adapter_key: yancheng_companies
+    crawl_policy:
+      access_note: 按公告区分事业单位和国企。分岗位提前停报的批次请核实余缺，不计入在报。
+      max_items: 3
+      min_interval_seconds: 3
+    interval_minutes: 360
+    enabled: true
+
+  - key: yancheng_health
+    name: 盐城市卫生健康委员会 · 直属事业单位招聘
+    category: PUBLIC_INSTITUTION
+    base_url: https://wsj.yancheng.gov.cn/col/col2440/index.html
+    authority_level: CITY
+    province_code: "320000"
+    city_code: "320900"
+    adapter_key: yancheng_health
+    crawl_policy:
+      access_note: 从公开栏目发现招聘公告，仅采集报名期可识别且未截止的岗位表。
+      max_items: 5
+      min_interval_seconds: 3
+    interval_minutes: 360
+    enabled: true
+
+  - key: changshu_education
+    name: 常熟市政府 · 教育系统招聘
+    category: PUBLIC_INSTITUTION
+    base_url: https://www.changshu.gov.cn/zgcs/c100456/list.shtml
+    authority_level: CITY
+    province_code: "320000"
+    city_code: "320500"
+    adapter_key: changshu_education
+    crawl_policy:
+      access_note: 从公开栏目发现招聘公告，仅采集报名期可识别且未截止的岗位表。
+      max_items: 5
+      min_interval_seconds: 3
+    interval_minutes: 360
+    enabled: true
+
+  - key: zhanjiang_hiring
+    name: 湛江市政府 · 市属事业单位招聘
+    category: PUBLIC_INSTITUTION
+    base_url: https://www.zhanjiang.gov.cn/zwgk/rsxx/gkzl/
+    authority_level: CITY
+    province_code: "440000"
+    city_code: "440800"
+    adapter_key: zhanjiang_hiring
+    crawl_policy:
+      access_note: 从公开栏目发现招聘公告，仅采集报名期可识别且未截止的岗位表。
+      max_items: 6
+      min_interval_seconds: 3
+    interval_minutes: 360
+    enabled: true
+
+  - key: zjgsu_soe
+    name: 浙江工商大学智慧就业服务平台 · 国企招聘
+    category: SOE_CAMPUS
+    base_url: https://jyw.zjgsu.edu.cn/career/zpxx/zpxx
+    authority_level: CAMPUS
+    province_code: null
+    city_code: null
+    adapter_key: zjgsu_soe
+    crawl_policy:
+      access_note: 公开全职招聘列表，按平台截止日期推定在招，实际申请条件和网申时间请核对用人单位原文。
+      max_items: 800
+      min_interval_seconds: 3
+    interval_minutes: 720
+    enabled: true
+
+  - key: cuhk_soe
+    name: 香港中文大学（深圳）职业规划与发展处 · 国企职位
+    category: SOE_CAMPUS
+    base_url: https://career.cuhk.edu.cn/job/search
+    authority_level: CAMPUS
+    province_code: null
+    city_code: null
+    adapter_key: cuhk_soe
+    crawl_policy:
+      access_note: 公开全职招聘列表，按平台截止日期推定在招，实际申请条件和网申时间请核对用人单位原文。
+      max_items: 320
       min_interval_seconds: 3
     interval_minutes: 720
     enabled: true

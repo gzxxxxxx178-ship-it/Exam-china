@@ -68,12 +68,32 @@ PUBLIC_UNITS = {
 """.split()),
 }
 
+BOARDS = {
+    "zjgsu_soe": Feed("https://jyw.zjgsu.edu.cn/career/zpxx/zpxx", "",
+                      "浙江工商大学智慧就业服务平台", RecruitmentType.SOE_DIRECTORY),
+    "cuhk_soe": Feed("https://career.cuhk.edu.cn/job/search", "",
+                     "香港中文大学（深圳）职业规划与发展处", RecruitmentType.SOE_DIRECTORY),
+}
+CAMPUS.update(BOARDS)
+
 # The portals' 国有企业 filter includes both central and local employers.
 # Missing 国资委央企 tags alone never establish local ownership.
 LOCAL = frozenset("""
 北京北方华创微电子装备有限公司 北方华创真空技术有限公司 加西贝拉压缩机有限公司
 中国北方稀土（集团）高科技股份有限公司 北京亦庄投资控股有限公司 河北港口集团有限公司
 天津银行股份有限公司 湖北省招标股份有限公司 国泰君安期货有限公司
+杭州地铁运营有限公司 杭州地铁科技有限公司 杭州杭钢对外经济贸易有限公司
+国泰海通证券股份有限公司临海巾山中路证券营业部 国泰海通证券股份有限公司杭州学院路证券营业部
+河北冀中云智科技有限公司 冀中能源股份有限公司 陕西交通控股集团有限公司
+广州医药集团有限公司 广州开发区投资集团有限公司 广州市市政工程试验检测有限公司
+浙江省创新投资集团有限公司 浙江英特药业有限责任公司 杭州市实业投资集团有限公司
+厦门金圆投资集团有限公司 厦门翔业集团有限公司 厦门钨业股份有限公司
+江西国泰集团股份有限公司 北京国际工程咨询有限公司 深圳市特发集团有限公司
+江苏凤凰出版传媒集团有限公司 申能股份有限公司 四川九洲投资控股集团有限公司
+上海汇众汽车制造有限公司 百联集团有限公司 广西柳工机械股份有限公司
+潍柴雷沃智慧农业科技股份有限公司 陕西法士特汽车传动集团有限责任公司
+物产中大集团股份有限公司 浙江省土产畜产进出口集团有限公司 浙商中拓集团股份有限公司
+广东粤海水务股份有限公司 太重集团（上海）装备技术有限公司
 首钢集团有限公司 唐山市城市发展集团有限公司 天津城建集团有限公司 天津第四市政建筑工程有限公司
 天津路桥建设工程有限公司 徐工集团工程机械股份有限公司 徐州徐工农业装备科技有限公司
 浙江省建设投资集团股份有限公司 浙江省环境科技股份有限公司 巨化集团有限公司
@@ -95,6 +115,17 @@ LOCAL = frozenset("""
 四川省建筑设计研究院有限公司 首钢京唐钢铁联合有限责任公司
 """.split())
 CENTRAL_GROUPS = (
+    "中信证券股份有限公司", "中信期货有限公司", "招商证券股份有限公司", "中国邮政储蓄银行股份有限公司",
+    "中国信达资产管理股份有限公司", "中国长城资产管理股份有限公司", "中国建银投资有限责任公司",
+    "华润金控投资有限公司", "中化能源科技有限公司", "中国电信集团有限公司", "中移动信息技术有限公司",
+    "中航工业南京伺服控制系统有限公司", "中冶京诚工程技术有限公司", "中国二十冶集团有限公司",
+    "中材建设有限公司", "许继集团有限公司", "东风汽车集团有限公司", "中铁建南沙投资发展有限公司",
+    "哈尔滨电机厂（镇江）有限责任公司", "中建铁路投资建设集团", "中国建筑股份有限公司",
+    "上海航天设备制造总厂有限公司", "上海电力设计院有限公司", "鞍钢集团工程技术有限公司",
+    "有研纳微新材料（北京）有限公司", "有研金属复合材料（廊坊）有限公司", "乐凯光电材料有限公司",
+    "河北圣雪大成唐山制药有限责任公司", "惠阳航空螺旋桨有限责任公司", "哈尔滨东安汽车动力股份有限公司",
+    "中国机械科学研究总院集团有限公司", "贵州航天林泉电机有限公司", "贵州航天凯山石油仪器有限公司",
+    "航天科工惯性技术有限公司", "西南通信研究所（中国电子科技集团公司第三十研究所）",
     "上海宝信软件股份有限公司", "中车青岛四方机车车辆股份有限公司", "中国人民保险集团股份有限公司",
     "中国人民财产保险股份有限公司", "中核苏阀科技实业股份有限公司", "中南钻石有限公司",
     "中国电建集团", "中国能源建设集团", "中国铁建", "中国铁路", "中铁上海设计院",
@@ -148,14 +179,14 @@ def _cohort(notice):
     return match[1] if match else None
 
 
-def _posting(row, now, *, public=False):
+def _posting(row, now, *, public=False, category=None):
     employer = (row.get("dwmc") or "").strip()
     name = (row.get("zwmc") or "").strip()
     if public:
         if employer not in PUBLIC_UNITS.get(row.get("dwxzdm"), ()):
             return None
         category = RecruitmentType.PUBLIC_INSTITUTION
-    else:
+    elif category is None:
         category = _category(row, employer)
     key = row.get("zpxxbh") or ""
     if not (category and employer and name and JOB_ID.fullmatch(key)) or GENERIC.search(name):
@@ -222,6 +253,7 @@ class CampusJobs(OfficialJobs):
     max_pages = 24
     panel_limit = 8
     detail_limit = 3
+    shared_posting_url = False
 
     def __init__(self, client, key):
         super().__init__(client, key, CAMPUS[key])
@@ -316,7 +348,9 @@ class CampusJobs(OfficialJobs):
 
     async def fetch(self, item):
         return RawPayload(
-            source_item_id=item.source_item_id, source_url=item.url, canonical_url=item.url,
+            source_item_id=item.source_item_id, source_url=item.url,
+            # Keep the public link intact while tracking each position's revisions separately.
+            canonical_url=f"{item.url}#position-{item.source_item_id}" if self.shared_posting_url else item.url,
             fetched_at=datetime.now(UTC), http_status=200, content_type="application/json",
             body=json.dumps(self.jobs[item.source_item_id], ensure_ascii=False, sort_keys=True).encode(),
         )

@@ -172,8 +172,11 @@ def test_query_download_and_header_validation(public_site, session, settings):
     key = "yancheng_soe_2026"
     home = prepare(session, key)
     file = "/module/download/downfile.jsp?classid=0&filename=" + "f"*32 + ".xlsx"
-    pages[home] = (
-        f'<meta name="ArticleTitle" content="{FEEDS[key].pattern}">'
+    notice = FEEDS[key].seed
+    title = "江苏省盐城市2026年国有企业引进优秀青年人才公告"
+    pages[home] = f'<a href="{notice}">{title}</a>'
+    pages[notice] = (
+        f'<meta name="ArticleTitle" content="{title}">'
         f'<a href="{file}">人才岗位表</a><a href="/other?name=bad.xlsx">岗位表</a>'
     )
     pages[urljoin(home, file)] = workbook(市属=[
@@ -181,7 +184,7 @@ def test_query_download_and_header_validation(public_site, session, settings):
         ["甲", "审计", "01", 2], [None, "会计", "02", 1], ["合计", None, None, 3],
     ])
     assert asyncio.run(run_source(session, settings, key))["positions"] == 2
-    assert len(requests) == 3
+    assert requests == [urljoin(home, "/robots.txt"), home, notice, urljoin(home, file)]
     with pytest.raises(ValueError, match="表头|未识别"):
         parse(key, [["单位", "名称", "人数"], ["甲", "会计", 2]])
 
@@ -216,7 +219,7 @@ def test_html_recruitment_and_merged_requirements(public_site, session, settings
     pages[notice] = (
         f'<meta name="ArticleTitle" content="{title}">'
         '<meta name="PubDate" content="2026-03-09 16:00">'
-        '<p>报名时间：方案发布之日起至2026年12月31日，招满即止。</p>'
+        f'<p>报名时间：方案发布之日起至{datetime.now(BEIJING).year + 1}年12月31日，招满即止。</p>'
         '<table><tr><th>序号</th><th>岗位</th><th>人数</th><th>专业要求</th><th>学历学位要求</th></tr>'
         '<tr><td>1</td><td>内科</td><td> 2 </td><td rowspan="2">临床医学</td><td>博士</td></tr>'
         '<tr><td>2</td><td>外科</td><td>1</td><td>硕士</td></tr>'

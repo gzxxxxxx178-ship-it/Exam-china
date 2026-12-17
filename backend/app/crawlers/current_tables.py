@@ -9,10 +9,11 @@ from defusedxml.ElementTree import fromstring
 
 from app.crawlers.base import ParsedLocation, ParsedPosition
 from app.crawlers.job_tables import _sheets, _text, identity
+from app.crawlers.regional_tables import doctor_positions, school_rows
 from app.domain.enums import LocationPrecision
 
-TITLES = ("岗位名称", "招聘岗位", "岗位", "职位名称")
-COUNTS = ("招聘人数", "人数", "招聘数量", "计划人数", "招收人数")
+TITLES = ("岗位名称", "招聘岗位", "岗位", "职位名称", "招聘岗位名称")
+COUNTS = ("招聘人数", "人数", "招聘数量", "计划人数", "招收人数", "聘用人数")
 
 
 def _word(data):
@@ -56,7 +57,10 @@ def _rows(rows, employer, region):
         if not any(cells):
             continue
         labels = [re.sub(r"\s+", "", x).lstrip("*") for x in cells]
-        if set(labels).intersection(TITLES):
+        if "招聘条件" in headers and ("专业要求" in labels or "专业" in labels):
+            headers = [x or y for x, y in zip(labels, headers)]
+            continue
+        if set(labels).intersection(TITLES) or {"单位（岗位）名称", "岗位类别", "招聘人数"} <= set(labels):
             if "岗位名称" in labels and "招聘岗位" in headers and not set(headers).intersection(COUNTS):
                 headers = [x or y for x, y in zip(labels, headers)]
             else:
@@ -80,10 +84,17 @@ def _rows(rows, employer, region):
         if not count or not 0 < int(count[1]) <= 50000 or re.match(r"^(?:合计|总计|小计)", "".join(labels)):
             continue
         title = get(*TITLES)
+        combined = get("单位（岗位）名称")
+        if combined and "岗位类别" in headers:
+            match = re.fullmatch(r"(.+?(?:医院|保健院|血站))\s*(.+)", combined)
+            unit, title = match.groups() if match else (combined, get("岗位类别"))
         major = get("专业要求", "专业", "专业/方向", "专业和其他要求", "专业名称")
+        if not major:
+            major = next((v for k, v in fields.items() if k.startswith("专业要求（要求所学专业")), "")
         if not major:
             major = "\n".join(f"{n}：{fields[n]}" for n in (
                 "研究生", "本科", "研究生专业要求", "本科专业要求", "大专专业要求",
+                "专业要求(本科)", "专业要求(研究生)",
             ) if fields.get(n))
         if not title and major and ("专业/方向" in fields or (
             "学历要求（职称/证书）" in fields and not get("单位") and get("年龄要求")
@@ -94,12 +105,13 @@ def _rows(rows, employer, region):
         previous_title = title
         unit = get("招聘单位", "用人单位", "企业全称", "公司", "单位名称", "事业单位", "学校名称", "单位") or unit
         location = get("工作地点") or location
-        code = get("岗位代码", "岗位编号", "编号", "序号")
+        code = get("岗位代码", "岗位编号", "编号", "单位（岗位）代码", "序号", "序号(岗位代码)")
         department = get("部门", "招聘部门", "用人部门")
         requirements = "；".join(filter(None, [
             get("其他资格条件", "其他条件", "其他要求"), get("岗位要求", "招聘要求", "岗位任职要求", "任职要求"),
             get("学历及专业要求"), get("招聘对象"), get("备注", "其它说明"),
             get("其他条件要求", "其它条件要求", "任职条件"),
+            get("资格条件", "相关条件"), get("其他说明"), get("性别"), get("考生类别"),
         ]))
         yield ParsedPosition(
             source_position_id=identity(unit or employer, code, department, title,
@@ -108,7 +120,8 @@ def _rows(rows, employer, region):
             position_code=code or None, title=title, employer_name=unit or employer,
             department=department or None, headcount=int(count[1]),
             description=get("岗位描述", "岗位职责", "主要岗位职责", "岗位简介", "岗位任务", "岗位说明") or None,
-            education=get("学历要求", "学历", "学历要求（职称/证书）") or None, degree=get("学位要求", "学位") or None,
+            education=get("学历要求", "学历", "学历要求（职称/证书）", "学历学位", "学历学位要求") or None,
+            degree=get("学位要求", "学位") or None,
             majors_raw=major or None, work_experience=get("经验要求", "工作经验") or None,
             political_status=get("政治面貌") or None, age_requirement=get("年龄", "年龄上限", "年龄要求") or None,
             other_requirements=requirements or None,
@@ -126,6 +139,12 @@ def _employer(title):
 
 def parse_current_book(key, data, title, region, is_word):
     employer = _employer(title)
+    if key in {"yancheng_doctors", "yancheng_companies"}:
+        return list(doctor_positions(key, data, region))
+    if key == "minhou_teachers":
+        employer = "闽侯县教育局"
+    if key == "changshu_education":
+        employer = employer.removeprefix("常熟市教育局下属事业单位")
     if is_word:
         root = _word(data)
         if key == "cscec_development":
@@ -135,6 +154,8 @@ def parse_current_book(key, data, title, region, is_word):
                                        employer_name=employer, title=paragraphs[0],
                                        description="\n".join(paragraphs[1:]))]
         sheets = _word_tables(root)
+    elif key in {"minhou_teachers", "sheyang_teachers"}:
+        sheets = [("教师岗位", school_rows(data))]
     else:
         sheets = _sheets(data)
     positions = [p for _, rows in sheets for p in _rows(rows, employer, region)]

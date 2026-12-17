@@ -454,6 +454,8 @@ async def run_source(
                         shared = list(DIRECTORIES)
                     elif source_key in CAMPUS:
                         shared = [key for key, feed in CAMPUS.items() if feed.index == CAMPUS[source_key].index]
+                    elif source_key in FEEDS:
+                        shared = [key for key, feed in FEEDS.items() if feed.index == FEEDS[source_key].index]
                     if shared:
                         for sibling in session.scalars(select(SourceRegistry).where(SourceRegistry.key.in_(shared))):
                             sibling.health_status = SourceHealth.PAUSED

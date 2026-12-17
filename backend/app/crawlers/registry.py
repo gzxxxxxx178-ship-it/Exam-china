@@ -1,17 +1,20 @@
 import httpx
 
 from app.crawlers.base import SourceAdapter
-from app.crawlers.campus_soe import CAMPUS, CampusJobs
+from app.crawlers.campus_soe import BOARDS, CAMPUS, CampusJobs
 from app.crawlers.directory import DIRECTORIES, DirectoryJobs
 from app.crawlers.national_exam import NationalCivilServiceAdapter
 from app.crawlers.official_jobs import FEEDS, OfficialJobs
 from app.crawlers.state_grid import StateGridAdapter
+from app.crawlers.university_boards import BoardJobs
 
 
 SCHEDULED = {**CAMPUS, **FEEDS, **DIRECTORIES}
 
 
 def create_adapter(adapter_key: str, client: httpx.AsyncClient) -> SourceAdapter:
+    if adapter_key in BOARDS:
+        return BoardJobs(client, adapter_key)
     if adapter_key in CAMPUS:
         return CampusJobs(client, adapter_key)
     if adapter_key in DIRECTORIES:

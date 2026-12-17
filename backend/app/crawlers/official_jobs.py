@@ -48,6 +48,34 @@ ENTERPRISE_NOTICE = RECRUITMENT + r".*(?:公司|集团|企业).*招聘.*公告.*
 
 
 FEEDS = {
+    "minhou_teachers": Feed(
+        "https://www.minhou.gov.cn/xjwz/zwgk/zdlyxxgk/jydt/jszl/", RECRUITMENT + r"闽侯县教育局关于20\d{2}年.*招聘公告",
+        "闽侯县教育局", RecruitmentType.PUBLIC_INSTITUTION, "福建省福州市闽侯县", current=True,
+    ),
+    "sheyang_teachers": Feed(
+        "https://www.sheyang.gov.cn/col/col24040/index.html", RECRUITMENT + r".*射阳县教育局下属事业单位.*公开招聘教师公告",
+        "射阳县政府", RecruitmentType.PUBLIC_INSTITUTION, "江苏省盐城市射阳县", current=True,
+    ),
+    "yancheng_doctors": Feed(
+        "https://jsychrss.yancheng.gov.cn/col/col3431/index.html", RECRUITMENT + r"江苏省盐城市20\d{2}年公开招聘博士研究生公告",
+        "盐城市人社局", RecruitmentType.PUBLIC_INSTITUTION, "江苏省盐城市", current=True,
+    ),
+    "yancheng_companies": Feed(
+        "https://jsycgzw.yancheng.gov.cn/col/col522/index.html", RECRUITMENT + r"江苏省盐城市20\d{2}年公开招聘博士研究生公告",
+        "盐城市国资委", RecruitmentType.SOE_LOCAL, "江苏省盐城市", current=True,
+    ),
+    "yancheng_health": Feed(
+        "https://wsj.yancheng.gov.cn/col/col2440/index.html", RECRUITMENT + r".*盐城市卫生健康委.*直属事业单位.*公开招聘(?:优秀青年人才|专业技术人员|工作人员)公告",
+        "盐城市卫生健康委员会", RecruitmentType.PUBLIC_INSTITUTION, "江苏省盐城市", current=True,
+    ),
+    "changshu_education": Feed(
+        "https://www.changshu.gov.cn/zgcs/c100456/list.shtml", RECRUITMENT + r"常熟市教育局下属事业单位.*公开招聘.*公告",
+        "常熟市政府", RecruitmentType.PUBLIC_INSTITUTION, "江苏省苏州市常熟市", current=True,
+    ),
+    "zhanjiang_hiring": Feed(
+        "https://www.zhanjiang.gov.cn/zwgk/rsxx/gkzl/", RECRUITMENT + r".*湛江市(?:卫生健康局|教育局).*事业单位.*公开招聘.*公告",
+        "湛江市政府", RecruitmentType.PUBLIC_INSTITUTION, "广东省湛江市", current=True,
+    ),
     "huiyang_urban": Feed(
         "https://www.hzhyct.com/joinudic", RECRUITMENT + r".*惠阳区城市建设投资集团.*招聘.*",
         "惠阳城投集团", RecruitmentType.SOE_LOCAL, "广东省惠州市惠阳区",
@@ -103,8 +131,8 @@ FEEDS = {
     ),
     "fujian_talent": Feed(
         "https://rst.fujian.gov.cn/zw/ztzl/zxzt/sydwrczp/gccrczpfa/",
-        r"20\d{2}年.+?(?:学院|大学|医院|妇幼保健院|中心)(?:（[^）]+）)?"
-        r"(?:(?:公开)?招聘(?:总量控制)?高层次人才|高层次人才招聘)方案(?:（[一二三四五]）)?",
+        RECRUITMENT + r"(?=.*20\d{2}年)(?=.*(?:大学|学院|医院|妇幼保健院|中心|研究所|研究院))"
+        r"(?=.*(?:高层次|博士学位))(?=.*招聘).+方案(?:（[一二三四五]）)?",
         "福建省人社厅", RecruitmentType.PUBLIC_INSTITUTION, "福建省",
         seed="https://rst.fujian.gov.cn/zw/ztzl/zxzt/sydwrczp/gccrczpfa/202603/t20260309_7107667.htm",
     ),
@@ -115,10 +143,10 @@ FEEDS = {
         single_notice=True, bulk=True,
     ),
     "sheyang_health_2027": Feed(
-        "https://www.sheyang.gov.cn/art/2026/12/16/art_24040_4476111.html",
-        r"江苏省射阳县卫生健康委员会直属事业单位2027年第一批公开招聘工作人员公告",
+        "https://www.sheyang.gov.cn/col/col24040/index.html",
+        r"江苏省射阳县卫生健康委员会直属事业单位20\d{2}年(?:第[一二三四五六七八九十\d]+批)?公开招聘工作人员公告",
         "射阳县政府", RecruitmentType.PUBLIC_INSTITUTION, "江苏省盐城市射阳县",
-        single_notice=True, bulk=True,
+        seed="https://www.sheyang.gov.cn/art/2026/12/16/art_24040_4476111.html", bulk=True,
     ),
     "beijing_exam": Feed(
         "https://www.beijing.gov.cn/gongkai/rsxx/gwyzk/index.html",
@@ -166,10 +194,10 @@ FEEDS = {
         seed="https://gzw.jl.gov.cn/gqdt/qyzp/202607/t20260710_3648429.html", bulk=True,
     ),
     "tibet_central_2026": Feed(
-        "https://rsj.shannan.gov.cn/xwzx/zpxx/202605/t20260522_169861.html",
-        r"中央企业面向西藏籍高校毕业生专项招聘公告",
+        "https://rsj.shannan.gov.cn/xwzx/zpxx/",
+        r"(?:20\d{2}年)?中央企业面向西藏籍高校毕业生专项招聘公告",
         "山南市人社局", RecruitmentType.SOE_CENTRAL, "",
-        single_notice=True, bulk=True,
+        seed="https://rsj.shannan.gov.cn/xwzx/zpxx/202605/t20260522_169861.html", bulk=True,
     ),
     "hubei_institution_2026": Feed(
         "https://rst.hubei.gov.cn/bmdt/ztzl/ywzl/hbsszsydwgkzp/zpgg/202602/t20260202_5867947.shtml",
@@ -184,10 +212,10 @@ FEEDS = {
         seed="https://guozw.suzhou.gov.cn/gzw/ggl/202609/28ea1ecc756949348f2588a4a8d68b68.shtml", bulk=True,
     ),
     "yancheng_soe_2026": Feed(
-        "https://jsycgzw.yancheng.gov.cn/art/2025/10/31/art_522_4377290.html",
-        r"江苏省盐城市2026年国有企业引进优秀青年人才公告",
+        "https://jsycgzw.yancheng.gov.cn/col/col522/index.html",
+        r"江苏省盐城市20\d{2}年国有企业引进优秀青年人才公告",
         "盐城市国资委", RecruitmentType.SOE_LOCAL, "江苏省盐城市",
-        single_notice=True, bulk=True,
+        seed="https://jsycgzw.yancheng.gov.cn/art/2025/10/31/art_522_4377290.html", bulk=True,
     ),
     "jiangsu_institution": Feed(
         "https://jshrss.jiangsu.gov.cn/col/col93343/index.html",
@@ -220,10 +248,10 @@ FEEDS = {
         seed="https://gzw.huaian.gov.cn/col/14916_612632/art/17749728/1775009624045CgZdiNWQ.html", bulk=True,
     ),
     "yancheng_transport_2026": Feed(
-        "https://jsycgzw.yancheng.gov.cn/art/2026/9/17/art_522_4454409.html",
-        r"盐城市交通投资建设控股集团有限公司公开招聘公告",
+        "https://jsycgzw.yancheng.gov.cn/col/col522/index.html",
+        r"盐城市交通投资建设控股集团有限公司(?:20\d{2}年)?公开招聘公告",
         "盐城市国资委", RecruitmentType.SOE_LOCAL, "江苏省盐城市",
-        single_notice=True, bulk=True,
+        seed="https://jsycgzw.yancheng.gov.cn/art/2026/9/17/art_522_4454409.html", bulk=True,
     ),
     "funing_soe_2026": Feed(
         "https://www.funing.gov.cn/art/2026/9/29/art_6617_4457862.html",
@@ -244,10 +272,10 @@ FEEDS = {
         single_notice=True, bulk=True,
     ),
     "ganyu_soe_2026": Feed(
-        "https://www.ganyu.gov.cn/gyqzf/gsgg/content/4764e71a-68dd-4aa3-99a1-91259accc192.html",
-        r"连云港市赣榆农业发展集团有限公司及下属子公司2026年公开招聘工作人员公告",
+        "https://www.ganyu.gov.cn/gyqzf/gsgg/gsgg.html",
+        r"连云港市赣榆农业发展集团有限公司及下属子公司20\d{2}年公开招聘工作人员公告",
         "赣榆区政府", RecruitmentType.SOE_LOCAL, "江苏省连云港市赣榆区",
-        single_notice=True, bulk=True,
+        seed="https://www.ganyu.gov.cn/gyqzf/gsgg/content/4764e71a-68dd-4aa3-99a1-91259accc192.html", bulk=True,
     ),
     "hanzhong_institution_2026": Feed(
         "https://www.hanzhong.gov.cn/hzszf/zwgk/rsxx/sydwzl/202608/626fbdc7f30a49b0bdcb26843f3dad22.shtml",
@@ -274,10 +302,10 @@ FEEDS = {
         single_notice=True, bulk=True,
     ),
     "zengcheng_institution_2027": Feed(
-        "https://www.zc.gov.cn/zx/ztjj/rcfw/zpxx/content/post_11083425.html",
-        r"广州市增城区事业单位公开招聘2027年应届毕业生公告",
+        "https://www.zc.gov.cn/zx/ztjj/rcfw/zpxx/",
+        r"广州市增城区事业单位公开招聘20\d{2}年应届毕业生公告",
         "增城区政府", RecruitmentType.PUBLIC_INSTITUTION, "广东省广州市增城区",
-        single_notice=True, bulk=True,
+        seed="https://www.zc.gov.cn/zx/ztjj/rcfw/zpxx/content/post_11083425.html", bulk=True,
     ),
 }
 BEIJING = ZoneInfo("Asia/Shanghai")
@@ -294,15 +322,17 @@ class OutsideWindow(Exception):
 
 def _rolling_window(text, published):
     text = re.sub(r"\s+", "", text)
+    # Some schools omit the month after the first timestamp.
+    text = re.sub(r"(\d{1,2}月)(\d{1,2}日\d{1,2}[:：]\d{2}[-—至]+)(\d{1,2}日)", r"\1\2\1\3", text)
     text = re.sub(r"(?<=日)[（(](?:周|星期)[一二三四五六日天][）)]", "", text)
     text = re.sub(r"(\d+月)(\d+日[-—至]+)(\d+日)", r"\1\2\1\3", text)
     text = re.sub(r"自公告发布之日起开始报名，报名截止时间为", "报名时间即日起至", text)
     text = re.sub(r"(\d{1,2})时(?:(\d{1,2})分)?", lambda m: f"{m[1]}:{int(m[2] or 0):02}", text)
-    text = re.sub(r"报名、照片上传|简历接收时间|线上报名(?=[:：])", "报名时间", text)
+    text = re.sub(r"报名、照片上传(?:，以及修改和补充信息)?|简历接收时间|线上报名(?=[:：])", "报名时间", text)
     text = re.sub(r"报名时间：本方案(?:有效期自发布之日起为期一年，)?报名截止日期至", "报名时间：即日起至", text)
     text = re.sub(r"应聘人员请于(?=20\d\d年\d+月\d+日\d+[:：]\d+[-—至])", "报名时间：", text)
     text = re.sub(
-        r"报名时间[。:：为]?[从自]?(?:本?(?:招聘)?(?:方案|公告)?(?:发布|公布)之日|即日)起至",
+        r"报名时间[。:：为]?[从自]?(?:本?(?:招聘)?(?:方案|公告)?自?(?:发布|公布)之日|即日)起?至",
         "报名时间：即日起至", text,
     )
     text = re.sub(
@@ -403,7 +433,7 @@ class OfficialJobs:
         if self.feed.bulk:
             self.parser_version = "bulk-jobs-v1"
         elif self.rolling:
-            self.parser_version = "rolling-jobs-v1"
+            self.parser_version = "rolling-jobs-v2" if key == "fujian_talent" else "rolling-jobs-v1"
         self.limit = 10 * 1024**2
         self.interval = 2.0
         self._last_request = 0.0
@@ -484,7 +514,8 @@ class OfficialJobs:
                     items[key] = DiscoveredItem(source_item_id=key, url=self.feed.index, title_hint=title)
             return list(items.values())
         pages = [page]
-        if self.key == "jiangsu_hiring":
+        if self.key in {"jiangsu_hiring", "sheyang_teachers", "sheyang_health_2027", "yancheng_doctors",
+                        "yancheng_companies", "yancheng_health", "yancheng_soe_2026", "yancheng_transport_2026"}:
             for node in page.css('script[type="text/xml"]'):
                 pages.append(HTMLParser(re.sub(r"<!\[CDATA\[|\]\]>", "", node.text())))
         if self.key == "beijing_institution":
@@ -494,6 +525,8 @@ class OfficialJobs:
                     pages.append(await self._page(urljoin(self.feed.index, f"index_{number}.html")))
         for number, listing in enumerate(pages):
             for _, title, url in _links(listing, self.feed.index):
+                if self.key == "zengcheng_institution_2027" and url.startswith("http://www.zc.gov.cn/"):
+                    url = "https://" + url.removeprefix("http://")
                 if self.feed.current:
                     title = re.sub(r"20\d\d-\d\d-\d\d$", "", title)
                     if self.key == "jiangsu_hiring" and not urlsplit(url).path.startswith("/art/"):
@@ -510,6 +543,16 @@ class OfficialJobs:
             if self.key == "fujian_talent" and datetime.now(BEIJING).year == 2026:
                 return [items.pop(key), *items.values()]
         return list(items.values())
+
+    def _dates(self, text, published):
+        if self.key in {"yancheng_doctors", "yancheng_companies"}:
+            window = re.search(
+                r"(20\d\d年\d+月\d+日\d+[:：]\d+)开始报名[^。]{0,160}。"
+                r"未开考的岗位，报名有效期截至(20\d\d年\d+月\d+日\d+[:：]\d+)", re.sub(r"\s+", "", text),
+            )
+            if window:
+                return _rolling_window(f"报名时间：{window[1]}至{window[2]}", published)
+        return (_rolling_window if self.rolling else _window)(text, published)
 
     async def fetch(self, item: DiscoveredItem):
         url = str(item.url)
@@ -544,20 +587,28 @@ class OfficialJobs:
         if self.rolling:
             try:
                 date = datetime.fromisoformat(published).replace(tzinfo=BEIJING) if published else None
-                start, end = _rolling_window(text, date)
+                start, end = self._dates(text, date)
             except ValueError as exc:
                 raise UnsupportedNotice(f"无法识别报名时间：{title}") from exc
             now = datetime.now(UTC)
             older_page = self.key == "beijing_institution" and item.cursor not in (None, "0")
-            if (self.feed.current or older_page) and not (start and end or _accepting(text, date, end, now)):
+            if (self.feed.current or older_page or self.key == "fujian_talent") and not (
+                start and end or _accepting(text, date, end, now)
+            ):
                 raise OutsideWindow
-            if end and end < now and (self.feed.current or self.key == "beijing_institution"):
+            if end and end < now:
                 raise OutsideWindow
         files = {}
         fujian = self.key == "fujian_talent"
         if self.key != "chengtong_hq" and not (fujian and main.css_first("table")):
             remaining = self.limit
             for node, label, href in _links(page, url):
+                if self.key == "yancheng_health":
+                    # A previous year's workbook is linked from the same article.
+                    year = re.search(r"20\d{2}年", title)
+                    file_year = re.search(r"20\d{2}年", label)
+                    if year and file_year and year[0] != file_year[0]:
+                        continue
                 if self.key == "hunan_exam":
                     label = node.parent.text(strip=True)
                 target = urlsplit(href)
@@ -570,7 +621,7 @@ class OfficialJobs:
                 if not (is_excel or is_word) or href in files:
                     continue
                 current_label = self.feed.current and re.search(
-                    r"岗位(?:情况表|汇总表|职责)|招聘计划|招聘.*简章|招聘公告附件", label
+                    r"岗位(?:情况表|汇总表|职责|简介表)|招聘计划|招聘.*简章|招聘公告附件", label
                 )
                 if not current_label and not re.search(
                     r"岗位(?:信息|需求|计划|表|及要求|明细|和?条件|）目录|一览表)|管培生招聘岗位|"
@@ -600,7 +651,7 @@ class OfficialJobs:
                      if doc["published"] else None)
         year_match = re.search(r"(20\d{2})[年届]", title)
         year = int(year_match[1]) if year_match else published.year if published else None
-        start, end = (_rolling_window if self.rolling else _window)(text, published)
+        start, end = self._dates(text, published)
         positions = []
         if self.key == "chengtong_hq":
             positions = parse_chengtong(text, self.feed.organization)
@@ -627,6 +678,14 @@ class OfficialJobs:
         batch = (f"{self.key}-{year}" if self.feed.category == RecruitmentType.CIVIL_SERVICE_PROVINCE
                  else f"{self.key}-{payload.source_item_id}")
         status = RecruitmentStatus.UNKNOWN
+        if self.key in {"yancheng_doctors", "yancheng_companies"} and end and "开考即停止" in re.sub(r"\s+", "", text):
+            # The common end date is only an upper bound. Individual units close independently.
+            for position in positions:
+                position.other_requirements = "；".join(filter(None, [
+                    position.other_requirements,
+                    f"分岗位开考即停止报名，最晚 {end:%Y-%m-%d %H:%M}，请向招聘单位确认余缺。",
+                ]))
+            start = end = None
         if doc["files"] and "招满即止" in text:
             for position in positions:
                 position.other_requirements = "；".join(filter(None, [
