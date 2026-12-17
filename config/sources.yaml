@@ -84,6 +84,81 @@ sources:
     interval_minutes: 1440
     enabled: true
 
+  - key: huiyang_urban
+    name: 惠阳城投集团 · 人才招聘
+    category: SOE_LOCAL
+    base_url: https://www.hzhyct.com/joinudic
+    authority_level: ENTERPRISE
+    province_code: "440000"
+    city_code: "441300"
+    adapter_key: huiyang_urban
+    crawl_policy:
+      access_note: 逐条检查同页发布的招聘公告和岗位表。
+      max_items: 10
+      min_interval_seconds: 3
+    interval_minutes: 720
+    enabled: true
+
+  - key: sichuan_soe
+    name: 四川省国资委 · 四川港投招聘
+    category: SOE_LOCAL
+    base_url: https://gzw.sc.gov.cn/scsgzw/CU230408/cu_list.shtml
+    authority_level: PROVINCE
+    province_code: "510000"
+    city_code: null
+    adapter_key: sichuan_soe
+    crawl_policy:
+      access_note: 采集四川港投公开岗位及人数，图片岗位表请查原文。
+      max_items: 10
+      min_interval_seconds: 3
+    interval_minutes: 720
+    enabled: true
+
+  - key: cscec_second
+    name: 中国建筑第二工程局 · 招聘启事
+    category: SOE_CENTRAL
+    base_url: https://2bur.cscec.com/zyfz6/zpxx6/
+    authority_level: ENTERPRISE
+    province_code: null
+    city_code: null
+    adapter_key: cscec_second
+    crawl_policy:
+      access_note: 检查招聘启事正文和岗位表，排除明确面向内部的招聘。
+      max_items: 6
+      min_interval_seconds: 3
+    interval_minutes: 720
+    enabled: true
+
+  - key: zju_soe
+    name: 浙江大学就业服务平台 · 国企职位
+    category: SOE_CAMPUS
+    base_url: https://www.career.zju.edu.cn/jyxt/sczp/zpztgl/cxZpztList.zf
+    authority_level: CAMPUS
+    province_code: null
+    city_code: null
+    adapter_key: zju_soe
+    crawl_policy:
+      access_note: 高校就业平台公开职位，按投递截止日推定在招，工作地点和人数逐轮补齐。请核对企业网申要求。
+      max_items: 1200
+      min_interval_seconds: 3
+    interval_minutes: 720
+    enabled: true
+
+  - key: ysu_soe
+    name: 燕山大学就业服务平台 · 国企职位
+    category: SOE_CAMPUS
+    base_url: https://job.ysu.edu.cn/jyxt/sczp/zpztgl/cxZpztList.zf
+    authority_level: CAMPUS
+    province_code: null
+    city_code: null
+    adapter_key: ysu_soe
+    crawl_policy:
+      access_note: 高校就业平台公开职位，按投递截止日推定在招，工作地点和人数逐轮补齐。请核对企业网申要求。
+      max_items: 1200
+      min_interval_seconds: 3
+    interval_minutes: 720
+    enabled: true
+
   - key: liwan_teachers
     name: 广州市荔湾区政府 · 事业编制教师招聘
     category: PUBLIC_INSTITUTION

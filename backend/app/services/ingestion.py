@@ -12,9 +12,10 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.config import Settings
 from app.crawlers.base import DiscoveredItem, ParsedRecruitment, RawPayload, SourceAccessBlockedError
+from app.crawlers.campus_soe import CAMPUS, CampusJobs
 from app.crawlers.registry import create_adapter
 from app.crawlers.directory import DIRECTORIES, DirectoryJobs
-from app.crawlers.official_jobs import FEEDS, OfficialJobs, OutsideWindow, UnsupportedNotice
+from app.crawlers.official_jobs import BEIJING, FEEDS, OfficialJobs, OutsideWindow, UnsupportedNotice
 from app.db.models import (
     CrawlRun,
     ExamEvent,
@@ -255,6 +256,26 @@ async def run_source(
             limits=limits,
         ) as client:
             adapter = create_adapter(source.adapter_key, client)
+            if isinstance(adapter, CampusJobs):
+                adapter.state = deepcopy(source.crawl_state or {})
+                adapter.should_stop = should_stop
+                adapter.existing_ids = set(session.scalars(
+                    select(RecruitmentBatch.source_batch_id).where(
+                        RecruitmentBatch.source_id == source.id,
+                        RecruitmentBatch.application_end_at >= datetime.now(UTC),
+                    )
+                ))
+                adapter.known = {
+                    (employer, title, education, end.astimezone(BEIJING).date().isoformat())
+                    for employer, title, education, end in session.execute(
+                        select(Position.employer_name, Position.title, Position.education,
+                               RecruitmentBatch.application_end_at)
+                        .join(RecruitmentBatch, Position.batch_id == RecruitmentBatch.id)
+                        .join(SourceRegistry, RecruitmentBatch.source_id == SourceRegistry.id)
+                        .where(SourceRegistry.key.in_(CAMPUS), SourceRegistry.id != source.id,
+                               RecruitmentBatch.application_end_at >= datetime.now(UTC))
+                    )
+                }
             if isinstance(adapter, DirectoryJobs):
                 adapter.state = deepcopy(source.crawl_state or {})
                 adapter.prefer_official(session.execute(
@@ -271,7 +292,7 @@ async def run_source(
             if item_filter:
                 items = list(filter(item_filter, items))
             items = items[:max_items]
-            if not items:
+            if not items and not (isinstance(adapter, CampusJobs) and not item_filter):
                 raise ValueError("未发现可采集的公告，请检查来源页面和采集范围")
             for index, item in enumerate(items):
                 if should_stop and should_stop():
@@ -390,6 +411,8 @@ async def run_source(
             run.new_count = new_count
             run.changed_count = changed_count
             source.last_success_at = run.finished_at
+            if isinstance(adapter, CampusJobs):
+                source.crawl_state = adapter.state
             source.health_status = SourceHealth.DEGRADED if skipped else SourceHealth.HEALTHY
             session.commit()
         return {

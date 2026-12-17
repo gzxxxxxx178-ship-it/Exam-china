@@ -85,28 +85,32 @@ def _rows(rows, employer, region):
             major = "\n".join(f"{n}：{fields[n]}" for n in (
                 "研究生", "本科", "研究生专业要求", "本科专业要求", "大专专业要求",
             ) if fields.get(n))
-        if not title and major and "专业/方向" in fields:
+        if not title and major and ("专业/方向" in fields or (
+            "学历要求（职称/证书）" in fields and not get("单位") and get("年龄要求")
+        )):
             title = previous_title
         if not title or title in {"合计", "总计", "小计"}:
             continue
         previous_title = title
-        unit = get("招聘单位", "用人单位", "企业全称", "公司", "单位名称", "事业单位", "学校名称") or unit
+        unit = get("招聘单位", "用人单位", "企业全称", "公司", "单位名称", "事业单位", "学校名称", "单位") or unit
         location = get("工作地点") or location
         code = get("岗位代码", "岗位编号", "编号", "序号")
         department = get("部门", "招聘部门", "用人部门")
         requirements = "；".join(filter(None, [
             get("其他资格条件", "其他条件", "其他要求"), get("岗位要求", "招聘要求", "岗位任职要求", "任职要求"),
             get("学历及专业要求"), get("招聘对象"), get("备注", "其它说明"),
-            get("其他条件要求", "其它条件要求"),
+            get("其他条件要求", "其它条件要求", "任职条件"),
         ]))
         yield ParsedPosition(
-            source_position_id=identity(unit or employer, code, department, title, major if "专业/方向" in fields else ""),
+            source_position_id=identity(unit or employer, code, department, title,
+                                        major if "专业/方向" in fields else
+                                        get("年龄要求") if "学历要求（职称/证书）" in fields else ""),
             position_code=code or None, title=title, employer_name=unit or employer,
             department=department or None, headcount=int(count[1]),
             description=get("岗位描述", "岗位职责", "主要岗位职责", "岗位简介", "岗位任务", "岗位说明") or None,
-            education=get("学历要求", "学历") or None, degree=get("学位要求", "学位") or None,
+            education=get("学历要求", "学历", "学历要求（职称/证书）") or None, degree=get("学位要求", "学位") or None,
             majors_raw=major or None, work_experience=get("经验要求", "工作经验") or None,
-            political_status=get("政治面貌") or None, age_requirement=get("年龄", "年龄上限") or None,
+            political_status=get("政治面貌") or None, age_requirement=get("年龄", "年龄上限", "年龄要求") or None,
             other_requirements=requirements or None,
             work_locations=[ParsedLocation(raw_text=location or (f"{region}（招录范围）" if region else "未注明"),
                                            precision=LocationPrecision.UNKNOWN, confidence=0.8)],
@@ -142,6 +146,35 @@ def parse_current_book(key, data, title, region, is_word):
                 position.other_requirements, "报考专业请核对公告附件中的教师岗位专业对照表。",
             ]))
     return positions
+
+
+def parse_enterprise_text(text, title, key):
+    text = re.sub(r"\s+", "", text)
+    if key == "sichuan_soe":
+        section = re.search(
+            r"岗位名称：([^。]{2,150})。（二）招聘人数：每个岗位(\d+)人，合计(\d+)人。"
+            r"（三）工作地点：([^。]{2,90})。", text,
+        )
+        if not section:
+            raise ValueError("未提取到明确岗位和人数，图片岗位表请查原公告")
+        names = section[1].split("、")
+        if len(names) * int(section[2]) != int(section[3]):
+            raise ValueError("公告岗位人数合计不一致")
+        rows = [(name, int(section[2])) for name in names]
+        location = section[4]
+        employer = _employer(title)
+    else:
+        rows = [(name, int(count)) for name, count in re.findall(
+            r"[一二三四五六七八九十]+、(?:招聘岗位)?([^，。：（）]{2,50}岗)（(\d+)人）(?=（一）岗位职责|二、岗位职责)", text
+        )]
+        place = re.search(r"工作地点：([^。]{1,65})。", text)
+        location = place[1] if place else "未注明"
+        employer = "中国建筑第二工程局有限公司"
+    return [ParsedPosition(
+        source_position_id=identity(employer, name), title=name, employer_name=employer, headcount=count,
+        other_requirements="任职资格及投递要求请查阅招聘公告原文。",
+        work_locations=[ParsedLocation(raw_text=location, precision=LocationPrecision.UNKNOWN, confidence=0.9)],
+    ) for name, count in rows]
 
 
 def parse_shanghai_text(text, title):

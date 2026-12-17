@@ -18,7 +18,7 @@ from xlrd.biffh import XLRDError
 
 from app.crawlers.base import DiscoveredItem, ParsedRecruitment, RawPayload, SourceAccessBlockedError
 from app.crawlers.bulk_tables import parse_bulk_book
-from app.crawlers.current_tables import parse_current_book, parse_shanghai_text
+from app.crawlers.current_tables import parse_current_book, parse_enterprise_text, parse_shanghai_text
 from app.crawlers.job_tables import identity, parse_book, parse_chengtong
 from app.crawlers.notice_tables import parse_notice_tables
 from app.domain.enums import RecruitmentStatus, RecruitmentType
@@ -48,6 +48,20 @@ ENTERPRISE_NOTICE = RECRUITMENT + r".*(?:公司|集团|企业).*招聘.*公告.*
 
 
 FEEDS = {
+    "huiyang_urban": Feed(
+        "https://www.hzhyct.com/joinudic", RECRUITMENT + r".*惠阳区城市建设投资集团.*招聘.*",
+        "惠阳城投集团", RecruitmentType.SOE_LOCAL, "广东省惠州市惠阳区",
+        attachment_host="huizhouchengtous.oss-cn-shenzhen.aliyuncs.com", current=True,
+    ),
+    "sichuan_soe": Feed(
+        "https://gzw.sc.gov.cn/scsgzw/CU230408/cu_list.shtml",
+        RECRUITMENT + r"四川港投.*公司.*招聘公告.*",
+        "四川省国资委", RecruitmentType.SOE_LOCAL, "四川省", current=True,
+    ),
+    "cscec_second": Feed(
+        "https://2bur.cscec.com/zyfz6/zpxx6/", RECRUITMENT + r".+招聘启事",
+        "中国建筑第二工程局有限公司", RecruitmentType.SOE_CENTRAL, current=True,
+    ),
     "liwan_teachers": Feed(
         "https://www.lw.gov.cn/ywdt/lwzp/",
         RECRUITMENT + r".*教育局.*公开招聘.*事业编制教师公告.*",
@@ -400,12 +414,16 @@ class OfficialJobs:
         return (target.scheme == "https" and target.netloc in
                 {urlsplit(self.feed.index).netloc, self.feed.attachment_host})
 
-    async def _request(self, url: str, limit: int, robots=False):
+    async def _request(self, url: str, limit: int, robots=False, *, form=None):
         wait = self._last_request + self.interval - time.monotonic()
         if wait > 0:
             await asyncio.sleep(wait)
         self._last_request = time.monotonic()
-        async with self.client.stream("GET", url, follow_redirects=False) as response:
+        options = {}
+        if form is not None:
+            options = {"data": form, "headers": {"Referer": self.feed.index, "X-Requested-With": "XMLHttpRequest"}}
+        async with self.client.stream("POST" if form is not None else "GET", url,
+                                      follow_redirects=False, **options) as response:
             if robots and response.status_code in (404, 410):
                 return b""
             if response.status_code in (401, 403, 412, 429) or response.is_redirect:
@@ -418,7 +436,7 @@ class OfficialJobs:
                 data.extend(chunk)
             return bytes(data)
 
-    async def _read(self, url: str, limit: int):
+    async def _read(self, url: str, limit: int, *, form=None):
         if not self._allowed(url):
             raise ValueError("非指定官网的链接，已停止下载")
         host = urlsplit(url).netloc
@@ -432,6 +450,8 @@ class OfficialJobs:
         if not rules.can_fetch(agent, url):
             raise SourceAccessBlockedError("robots.txt 禁止访问该路径")
         self.interval = max(self.interval, rules.crawl_delay(agent) or 0)
+        if form is not None:
+            return await self._request(url, limit, form=form)
         return await self._request(url, limit)
 
     async def _page(self, url):
@@ -447,6 +467,22 @@ class OfficialJobs:
             return [DiscoveredItem(source_item_id=identity(self.feed.index), url=self.feed.index)]
         page = await self._page(self.feed.index)
         items = {}
+        if self.key == "huiyang_urban":
+            # This portal publishes several independent notices inline at one URL.
+            self.articles = {}
+            for article in page.css(".position-list li.item"):
+                heading = article.css_first(".title")
+                if not heading:
+                    continue
+                title = re.sub(r"\s+", "", heading.text(strip=True))
+                if not title.startswith(("招聘公告｜", "招聘公告|")):
+                    continue
+                title = title.removeprefix("招聘公告｜").removeprefix("招聘公告|")
+                if re.fullmatch(self.feed.pattern, title):
+                    key = identity(self.feed.index, title)
+                    self.articles[key] = article.html
+                    items[key] = DiscoveredItem(source_item_id=key, url=self.feed.index, title_hint=title)
+            return list(items.values())
         pages = [page]
         if self.key == "jiangsu_hiring":
             for node in page.css('script[type="text/xml"]'):
@@ -477,7 +513,8 @@ class OfficialJobs:
 
     async def fetch(self, item: DiscoveredItem):
         url = str(item.url)
-        page = await self._page(url)
+        page = (HTMLParser(self.articles[item.source_item_id]) if self.key == "huiyang_urban"
+                else await self._page(url))
         title = _meta(page, "ArticleTitle") or item.title_hint
         if not title or not re.fullmatch(self.feed.pattern, re.sub(r"\s+", "", title)):
             raise UnsupportedNotice("公告标题与栏目不匹配")
@@ -494,6 +531,13 @@ class OfficialJobs:
             main = page.css_first(".TRS_UEDITOR, .time_ap") or page.root
             text = re.sub(r"\s+", " ", main.text(separator=" ", strip=True))
         published = (_meta(page, "PubDate") or "").replace("∶", ":").strip() or None
+        if self.key == "cscec_second":
+            # The template's PubDate predates the actual article. Ignore staff-only transfers.
+            compact = re.sub(r"\s+", "", text)
+            if re.search(r"面向(?:全局|局内|内部|集团内部)|内部竞聘|仅限内部", compact):
+                raise OutsideWindow
+            date_match = re.search(r"发布日期[：:](20\d\d-\d\d-\d\d)", compact)
+            published = date_match[1] if date_match else None
         if self.key in ("cscec_development", "qingdao_hiring") and not published:
             match = re.search(r"(?:发布)?日期[：:]\s*(20\d\d-\d\d-\d\d)", page.text(strip=True))
             published = match[1] if match else None
@@ -538,7 +582,7 @@ class OfficialJobs:
                 data = await self._read(href, remaining)
                 remaining -= len(data)
                 files[href] = {"label": label, "data": base64.b64encode(data).decode("ascii")}
-            if not files and self.key != "shanghai_hiring":
+            if not files and self.key not in {"shanghai_hiring", "sichuan_soe", "cscec_second"}:
                 raise UnsupportedNotice(f"未找到支持的岗位表：{title}")
         snapshot = {"title": title, "published": published, "text": text, "files": files}
         if self.key == "fujian_talent":
@@ -564,6 +608,8 @@ class OfficialJobs:
             positions = parse_notice_tables(doc["tables"], title)
         elif self.key == "shanghai_hiring" and not doc["files"]:
             positions = parse_shanghai_text(text, title)
+        elif self.key in {"sichuan_soe", "cscec_second"} and not doc["files"]:
+            positions = parse_enterprise_text(text, title, self.key)
         for href, file in doc["files"].items():
             try:
                 data = base64.b64decode(file["data"])

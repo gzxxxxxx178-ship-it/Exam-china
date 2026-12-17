@@ -177,19 +177,20 @@ function renderCoverage(sources){
   const groups=[
     ['省考',['CIVIL_SERVICE_PROVINCE']],
     ['事业单位',['PUBLIC_INSTITUTION']],
-    ['国企及央企',['SOE_CENTRAL','SOE_LOCAL','SOE_DIRECTORY']]
+    ['国企及央企',['SOE_CENTRAL','SOE_LOCAL','SOE_DIRECTORY','SOE_CAMPUS']]
   ]
   summary.replaceChildren(...groups.map(([name,types],index)=>{
     const feeds=sources.filter(s=>s.interval_minutes && types.includes(s.category))
     const provinces=[...new Set(feeds.flatMap(s=>s.provinces))].sort((a,b)=>a.localeCompare(b,'zh'))
     const count=feeds.reduce((n,s)=>n+s.position_count,0)
     const directory=feeds.filter(s=>s.authority_level==='DIRECTORY').reduce((n,s)=>n+s.position_count,0)
+    const campus=feeds.filter(s=>s.authority_level==='CAMPUS').reduce((n,s)=>n+s.position_count,0)
     const detail=el('details')
     detail.open=!!expanded[index]
     const title=el('summary',name)
     title.append(el('strong',provinces.length+' 个地区'),el('small',count.toLocaleString()+' 个岗位'))
     detail.append(title,el('small',registrationCounts(feeds)),
-      el('small','官方 '+(count-directory).toLocaleString()+' · 第三方 '+directory.toLocaleString()),
+      el('small','官方 '+(count-directory-campus).toLocaleString()+(campus?' · 高校 '+campus.toLocaleString():'')+' · 第三方 '+directory.toLocaleString()),
       el('p',provinces.join('、')||'暂无可识别地区'))
     return detail
   }))
@@ -205,6 +206,7 @@ async function system(){
     head.append(el('strong',s.name),el('span',s.authority_level==='MANUAL'?'手工导入':s.enabled?text:'未启用','badge '+(s.enabled?s.health_status:'')))
     const stats=[s.position_count.toLocaleString()+' 个岗位',registrationCounts([s])]
     if(s.authority_level==='DIRECTORY')stats.push('第三方目录 · 待核实')
+    if(s.authority_level==='CAMPUS')stats.push('高校就业平台 · 以企业公告为准')
     if(s.provinces.length)stats.push(s.provinces.length+' 个地区')
     if(s.interval_minutes)stats.push(s.automatic?'每 '+s.interval_minutes/60+' 小时自动采集':'自动采集已关闭')
     if(s.last_success_at)stats.push('最近成功 '+stamp(s.last_success_at))
